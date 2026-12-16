@@ -90,3 +90,39 @@ content:
       - {name: image, label: 照片, type: image}
       - {name: caption, label: 一句话或简短感想, type: text, required: true}
       - {name: published, label: 发布, type: boolean, default: true}
+
+  - name: capsules
+    label: 折页 · 时光胶囊
+    type: collection
+    path: capsules
+    format: json
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}-{primary}.json"
+    view:
+      primary: title
+      fields: [title, unlock, published]
+    fields:
+      - {name: title, label: 信封标题（公开）, type: string, required: true}
+      - {name: date, label: 封存日期, type: date, required: true}
+      - {name: unlock, label: 开启日期, type: date, required: true}
+      - {name: teaser, label: 公开寄语, type: text}
+      - name: body
+        label: 解封正文（到期后再填写）
+        description: 仓库公开，未到期的私密正文请保存在本地，不要上传到后台。
+        type: text
+      - {name: published, label: 展示信封, type: boolean, default: true}
+  - name: museum
+    label: 折页 · 个人博物馆
+    type: collection
+    path: museum
+    format: json
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}-{primary}.json"
+    view:
+      primary: title
+      fields: [title, kind, date, published]
+    fields:
+      - {name: title, label: 藏品名称, type: string, required: true}
+      - {name: kind, label: 藏品类别, type: string}
+      - {name: date, label: 收藏日期, type: date, required: true}
+      - {name: image, label: 藏品照片, type: image}
+      - {name: story, label: 藏品故事, type: text, required: true}
+      - {name: published, label: 展出, type: boolean, default: true}
