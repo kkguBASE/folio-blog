@@ -4,24 +4,23 @@ media:
 content:
   - name: articles
     label: 文章管理
-    type: file
-    path: posts.json
+    type: collection
+    path: posts
     format: json
+    filename: "{year}-{month}-{day}-{primary}.json"
+    view:
+      primary: title
     fields:
-      - name: posts
-        label: 全部文章
-        type: object
-        list: true
-        fields:
-          - {name: title, label: 标题, type: string, required: true}
-          - name: cat
-            label: 栏目
-            type: select
-            required: true
-            options:
-              values: [计算机, 读书, 生活, 旅游, 美食, 美女]
-          - {name: date, label: 日期, type: date, required: true}
-          - {name: desc, label: 摘要, type: text}
-          - {name: body, label: 正文, type: text, required: true}
-          - {name: cover, label: 封面, type: image}
-          - {name: published, label: 发布（关闭为草稿）, type: boolean, default: false}
+      - {name: title, label: 标题, type: string, required: true}
+      - name: cat
+        label: 所属栏目（必选）
+        type: select
+        required: true
+        options:
+          values: [计算机, 读书, 生活, 旅游, 美食, 美女]
+      - {name: desc, label: 描述, type: text}
+      - {name: author, label: 作者, type: string}
+      - {name: cover, label: 封面, type: image}
+      - {name: date, label: 日期, type: date, required: true}
+      - {name: body, label: 正文, type: rich-text, required: true}
+      - {name: published, label: 发布（关闭为草稿）, type: boolean, default: false}
