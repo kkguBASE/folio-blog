@@ -70,3 +70,23 @@ content:
                   maxsize: 20MB
               - {name: caption, label: 视频说明, type: string}
       - {name: published, label: 发布（关闭为草稿）, type: boolean, default: true}
+  - name: moments
+    label: 折页 · 生活碎片
+    type: collection
+    path: moments
+    format: json
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}-{primary}.json"
+    subfolders: false
+    operations:
+      create: true
+      rename: true
+      delete: true
+    view:
+      primary: title
+      fields: [title, date, published]
+    fields:
+      - {name: title, label: 标题（仅后台识别）, type: string, required: true}
+      - {name: date, label: 日期, type: date, required: true}
+      - {name: image, label: 照片, type: image}
+      - {name: caption, label: 一句话或简短感想, type: text, required: true}
+      - {name: published, label: 发布, type: boolean, default: true}
