@@ -1,0 +1,5 @@
+const fs=require('node:fs');
+const names={'计算机':'COMPUTER','读书':'BOOKS','生活':'LIFE','旅游':'TRAVEL','美食':'FOOD','美女':'PORTRAITS'};
+const raw=JSON.parse(fs.readFileSync('posts.json','utf8'));
+const posts=raw.posts.filter(p=>p.published===true&&Object.hasOwn(names,p.cat)).map(p=>({cat:p.cat,en:names[p.cat],title:String(p.title||''),date:String(p.date||'').slice(0,10),desc:String(p.desc||''),body:String(p.body||'').split(/\n\s*\n/),cover:String(p.cover||''),mins:Math.max(1,Math.ceil(String(p.body||'').length/350))})).sort((a,b)=>b.date.localeCompare(a.date));
+fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html',fs.readFileSync('template.html','utf8').replace('__FOLIO_PUBLISHED_POSTS__',()=>JSON.stringify(posts).replace(/</g,'\\u003c')));if(fs.existsSync('uploads'))fs.cpSync('uploads','dist/uploads',{recursive:true});
