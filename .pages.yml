@@ -1,15 +1,25 @@
+settings:
+  cache: true
 media:
   input: uploads
   output: /uploads
 content:
   - name: articles
-    label: 文章管理
+    label: 折页 · 文章管理
     type: collection
     path: posts
     format: json
-    filename: "{year}-{month}-{day}-{primary}.json"
+    filename: "{year}-{month}-{day}-{hour}{minute}{second}-{primary}.json"
+    subfolders: false
+    create:
+      label: 新建博客文章
+    operations:
+      create: true
+      rename: true
+      delete: true
     view:
       primary: title
+      fields: [title, cat, date, published]
     fields:
       - {name: title, label: 标题, type: string, required: true}
       - name: cat
@@ -23,4 +33,4 @@ content:
       - {name: cover, label: 封面, type: image}
       - {name: date, label: 日期, type: date, required: true}
       - {name: body, label: 正文, type: rich-text, required: true}
-      - {name: published, label: 发布（关闭为草稿）, type: boolean, default: false}
+      - {name: published, label: 发布（关闭为草稿）, type: boolean, default: true}
