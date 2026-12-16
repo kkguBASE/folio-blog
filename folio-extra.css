@@ -132,3 +132,24 @@ body.dark #archiveView .archive-painted-art svg{filter:brightness(.73) saturate(
 .folio-radio-mini{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));right:18px;z-index:80;display:flex;align-items:center;gap:9px;width:min(292px,calc(100vw - 36px));background:#252d23;color:#e7dec8;border:1px solid #7b8066;border-radius:7px;padding:7px 9px;box-shadow:0 4px 17px #17201636;font-family:var(--serif)}.folio-radio-mini button{min-height:36px;color:#e5d4ad;border:1px solid #777c60;background:none;padding:4px 8px;border-radius:4px}.folio-radio-mini .mini-play{width:36px;flex:none;border-radius:50%;font-size:15px}.mini-copy{min-width:0;flex:1;display:grid;gap:2px}.mini-label{font:9px Georgia,serif;letter-spacing:.1em;color:#b8b798}.mini-name{font:500 12px/1.4 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-volume{width:48px;accent-color:#c0ba91;flex:none}.mini-open{flex:none}.folio-radio-mini.playing .mini-label:before{content:'● ';color:#c8bd8d}#reader>.folio-radio-mini{position:fixed;z-index:10}body:has(.folio-radio-mini){padding-bottom:65px}
 @media(max-width:740px){#feature .season-options{gap:4px}#feature .season-options button{min-width:34px}.folio-radio-mini{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(270px,calc(100vw - 24px))}.folio-colophon{margin-top:26px}.folio-colophon .folio-seal{width:65px}}
 @media(prefers-reduced-motion:reduce){.season-motion{display:none}}
+
+/* Season controls directly beneath the cover; decorative effects above the art. */
+#feature{display:flex;flex-direction:column;align-items:stretch;gap:0}
+#feature[hidden]{display:none}
+#feature>#seasonHero{width:100%;margin:0;flex:none}
+#feature>.season-switch{display:block;width:100%;margin:0 0 12px;padding:0;border-top:0;border-bottom:1px solid var(--line)}
+#feature .season-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%}
+#feature .season-options button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:54px;padding:8px 2px 7px;min-width:0;border-bottom:2px solid transparent;line-height:1.1;transition:color .2s,border-color .2s,background .2s}
+#feature .season-options button span{font:500 16px/1.2 var(--serif)}
+#feature .season-options button small{font:9px/1 Georgia,serif;letter-spacing:.13em}
+#feature .season-options button[aria-pressed=true]{color:var(--accent);border-bottom-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,transparent)}
+#feature .season-options button[aria-pressed=true]:before{content:none}
+#seasonHero{isolation:isolate}
+#seasonHero.season-art-ready .hero-copy{display:none}
+#seasonHero>.season-motion{z-index:3;position:absolute;inset:0;pointer-events:none;overflow:hidden;container-type:size}
+#seasonHero .season-motion i,#seasonHero .season-motion i:nth-child(2n),#seasonHero .season-motion i:nth-child(3n){position:absolute;top:-22px;width:var(--size);height:var(--size);left:var(--x);animation:folio-season-fall var(--speed) var(--delay) linear infinite;filter:drop-shadow(0 1px 1px #29282055)}
+@keyframes folio-season-fall{0%{transform:translate(0,0) rotate(0deg);opacity:0}10%{opacity:.83}70%{opacity:.73}90%{opacity:.5}100%{transform:translate(var(--drift),calc(100cqh + 44px)) rotate(180deg);opacity:0}}
+#seasonHero .season-motion[data-current="夏"]:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 75% 12%,#f4dda631,transparent 55%);animation:folio-summer-light 8s ease-in-out infinite alternate}
+@keyframes folio-summer-light{from{opacity:.12;transform:translateX(-7%)}to{opacity:.65;transform:translateX(7%)}}
+@media(prefers-reduced-motion:reduce){#seasonHero>.season-motion{display:none!important}}
+@media(max-width:740px){#feature .season-options button{min-height:48px}#feature .season-options button small{font-size:8px}}
