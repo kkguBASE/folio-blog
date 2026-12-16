@@ -55,7 +55,7 @@ return '<svg viewBox="0 0 480 290" preserveAspectRatio="xMidYMid slice" xmlns="h
 
 function renderCapsules(root){
  const today=exDate(),all=folioCabinet.capsules;
- const hero=exHero(root,'time-hero capsule-cover','TIME CAPSULE · 寄往未来','时光胶囊','把今天写成一封信。\\n让未来的某个日子，有迹可循。');
+ const hero=exHero(root,'time-hero capsule-cover','TIME CAPSULE · 寄往未来','时光胶囊','把今天写成一封信。\n让未来的某个日子，有迹可循。');
  // Keep the established painted illustration, and use the same cover geometry as the six main categories.
  const visual=exEl('div','room-engraving time-machine');visual.setAttribute('aria-hidden','true');visual.innerHTML=paintedScene('time');hero.append(visual);
  const past=all.filter(p=>p.unlock<=today),future=all.filter(p=>p.unlock>today).sort((a,b)=>a.unlock.localeCompare(b.unlock));const meta=exEl('div','room-meta capsule-meta');meta.append(exEl('span','','今日 · '+today),exEl('span','','在途 '+future.length+' 封'),exEl('span','','已抵达 '+past.length+' 封'));root.append(meta);
