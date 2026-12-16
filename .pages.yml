@@ -125,4 +125,7 @@ content:
       - {name: date, label: 收藏日期, type: date, required: true}
       - {name: image, label: 藏品照片, type: image}
       - {name: story, label: 藏品故事, type: text, required: true}
+      - {name: place, label: 记忆发生的地点（公开选填）, type: string}
+      - {name: memory, label: 最想记住的一句话, type: text}
+      - {name: future, label: 写给未来的自己（公开选填）, type: text}
       - {name: published, label: 展出, type: boolean, default: true}
