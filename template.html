@@ -344,7 +344,30 @@ function renderMoments(){
  draw()
 }
 
-function renderArchive(){const root=$('archiveView');root.replaceChildren();const head=document.createElement('div');head.className='collection-intro';head.innerHTML='<span class="season-label">CHRONICLE</span><h2>时光档案</h2><p>共 '+posts.length+' 篇文章，按年月翻阅。</p>';root.append(head);if(!posts.length){root.append(empty('还没有可归档的文章。'));return}const years=new Map();for(const p of posts){const y=/^\d{4}-\d{2}/.test(p.date)?p.date.slice(0,4):'未注明年份';const m=y==='未注明年份'?'其他':p.date.slice(5,7)+' 月';if(!years.has(y))years.set(y,new Map());const months=years.get(y);if(!months.has(m))months.set(m,[]);months.get(m).push(p)}let first=true;for(const [y,months] of years){const year=document.createElement('details');year.className='archive-year';year.open=first;first=false;const summary=document.createElement('summary');summary.textContent=y+(y==='未注明年份'?'':' 年')+' · '+[...months.values()].flat().length+' 篇';year.append(summary);let firstMonth=true;for(const [m,items] of months){const group=document.createElement('details');group.className='archive-month';group.open=firstMonth;firstMonth=false;const label=document.createElement('summary');label.textContent=m+' · '+items.length+' 篇';group.append(label);for(const p of items){const entry=document.createElement('button');entry.className='archive-entry';entry.innerHTML='<time>'+esc(p.date.slice(5))+'</time><span>'+esc(p.title)+'</span><span aria-hidden="true">›</span>';entry.onclick=()=>openArticle(p);group.append(entry)}year.append(group)}root.append(year)}}
+let archiveSelectedYear='all';
+function renderArchive(){
+ const root=$('archiveView');root.replaceChildren();
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
+ const cover=make('header','category-cover archive-cover');cover.innerHTML='<div class="category-art">'+art('读书')+'</div><div class="category-copy"><span class="archive-cover-kicker">CHRONICLE · 岁月索引</span><h2>时光档案</h2><p>沿着文字留下的时间坐标，<br>翻阅那些曾经的日子。</p></div>';root.append(cover);
+ const validDate=p=>{const d=String(p.date||'');return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)?d:''};
+ const ordered=[...posts].sort((p,q)=>validDate(q).localeCompare(validDate(p)));
+ const groups=new Map();for(const p of ordered){const date=validDate(p),y=date?date.slice(0,4):'undated',m=date?date.slice(5,7):'undated';if(!groups.has(y))groups.set(y,new Map());const months=groups.get(y);if(!months.has(m))months.set(m,[]);months.get(m).push(p)}
+ const yearKeys=[...groups.keys()];if(archiveSelectedYear!=='all'&&!groups.has(archiveSelectedYear))archiveSelectedYear='all';
+ const dates=ordered.map(validDate).filter(Boolean),meta=make('div','archive-journal-meta');meta.append(make('span','','共 '+posts.length+' 篇文章'),make('span','',dates.length?dates[dates.length-1].slice(0,4)+' — '+dates[0].slice(0,4):'按年月自动归档'));root.append(meta);
+ const head=make('div','archive-journal-head');head.append(make('h3','','❧ 岁月目录'));
+ const filter=make('select','archive-year-select');filter.setAttribute('aria-label','选择档案年份');for(const key of ['all',...yearKeys]){const o=make('option','',key==='all'?'全部年份':key==='undated'?'未注明年份':key+' 年');o.value=key;filter.append(o)}filter.value=archiveSelectedYear;filter.onchange=()=>{archiveSelectedYear=filter.value;draw()};if(posts.length)head.append(filter);root.append(head);
+ const list=make('div','archive-journal-list');root.append(list);
+ function draw(){
+ list.replaceChildren();
+ if(!ordered.length){const empty=make('section','archive-journal-empty');empty.append(make('span','archive-empty-seal','❧'),make('h3','','时间的第一章，尚待落笔'),make('p','','每一篇发布的文章，都会自动在这里留下一页。'));list.append(empty);return}
+ for(const [y,months] of groups){if(archiveSelectedYear!=='all'&&archiveSelectedYear!==y)continue;
+ const year=make('section','archive-journal-year'),yearHead=make('div','archive-year-heading'),yearName=make('h4','',y==='undated'?'未注明年份':y),yearCount=[...months.values()].reduce((n,items)=>n+items.length,0);yearHead.append(yearName,make('span','',yearCount+' 篇 · '+(y==='undated'?'日期待补':months.size+' 个月')));year.append(yearHead);
+ for(const [m,items] of months){const group=make('section','archive-journal-month'),monthHead=make('div','archive-month-heading');monthHead.append(make('h5','',m==='undated'?'日期未注明':Number(m)+' 月'),make('span','',items.length+' 篇'));group.append(monthHead);
+ const entries=make('div','archive-journal-entries');
+ for(const p of items){const date=validDate(p),entry=make('button','archive-journal-entry');entry.type='button';const time=make('time','archive-entry-day',date?date.slice(8,10):'—');if(date)time.dateTime=date;const copy=make('div','archive-entry-copy');copy.append(make('strong','',p.title||'未命名文章'),make('span','archive-entry-category',p.cat||'未分类'));const arrow=make('span','archive-entry-arrow','›');arrow.setAttribute('aria-hidden','true');entry.append(time,copy,arrow);entry.onclick=()=>openArticle(p);entries.append(entry)}group.append(entries);year.append(group)}
+ list.append(year)}
+ }draw()
+}
 function renderAbout(){const root=$('aboutView');root.innerHTML='<div class="collection-intro"><span class="season-label">ABOUT FOLIO</span><h2>关于折页</h2><p>在代码、书页与旅途之间，记录学习与生活。</p></div><div class="about-illustration">'+art('读书')+'</div><p class="about-copy">这里是一份私人手记，收录计算机、读书、生活、旅游、美食与人物摄影等内容。每一页，都是时间留下的折痕。</p>'}
 function render(animate=false){const home=view==='home',category=view==='category',search=view==='search',list=home||category||search;document.body.classList.toggle('folio-home',home);show('feature',home);show('categoryCover',category);show('sectionHeader',list);show('articles',list);show('momentsView',view==='moments');show('archiveView',view==='archive');show('aboutView',view==='about');show('extraView',extraRooms.some(r=>r[0]===view));$('searchbox').classList.toggle('open',search);$('searchToggle').setAttribute('aria-expanded',String(search));document.querySelectorAll('.drawer-link').forEach(b=>{const selected=b.dataset.destination===(category?active:view);b.classList.toggle('active',selected);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 if(home)$('heroArt').innerHTML=season==='冬'?trainArt:art(seasonData[season][2]);
