@@ -58,7 +58,7 @@
     },
     {
       "_block": "image",
-      "file": "/uploads/multi-agent-task-contract-example.png",
+      "file": "/uploads/folio-b60a719d-0178-4bb0-a5bf-ea22585a1cfa.png",
       "caption": "任务交接示例 · RSS-042（JSON）"
     },
     {
@@ -167,5 +167,6 @@
     }
   ],
   "published": true,
-  "cover": "/uploads/multi-agent-cover-v2.jpg"
+  "cover": "/uploads/multi-agent-cover-v2.jpg",
+  "author": ""
 }
