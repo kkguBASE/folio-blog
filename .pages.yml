@@ -70,6 +70,60 @@ content:
                   maxsize: 20MB
               - {name: caption, label: 视频说明, type: string}
       - {name: published, label: 发布（关闭为草稿）, type: boolean, default: true}
+  - name: existing_multi_agent
+    label: 已发布 · 多智能体系统（直接编辑）
+    type: file
+    path: posts/2026-12-18-multi-agent-engineering.json
+    format: json
+    operations: false
+    fields:
+      - {name: title, label: 标题, type: string, required: true}
+      - name: cat
+        label: 所属栏目（必选）
+        type: select
+        required: true
+        options:
+          values: [计算机, 读书, 生活, 旅游, 美食, 美女]
+      - {name: desc, label: 描述, type: text}
+      - {name: author, label: 作者, type: string}
+      - {name: cover, label: 封面, type: image}
+      - {name: date, label: 日期, type: date, required: true}
+      - name: body
+        label: 原有正文（旧文章保留，新文章可留空）
+        type: rich-text
+      - name: sections
+        label: 正文内容块（可自由排序）
+        description: 添加文字、照片或视频，可调整顺序。旧正文会显示在内容块前面。
+        type: block
+        list: true
+        blocks:
+          - name: text
+            label: 文字段落
+            fields:
+              - {name: text, label: 正文, type: rich-text, required: true}
+          - name: image
+            label: 照片
+            fields:
+              - name: file
+                label: 选择或上传照片
+                type: image
+                required: true
+                options:
+                  extensions: [jpg, jpeg, png, gif, webp, avif]
+                  maxsize: 10MB
+              - {name: caption, label: 图片说明, type: string}
+          - name: video
+            label: 视频
+            fields:
+              - name: file
+                label: 选择或上传视频
+                type: file
+                required: true
+                options:
+                  extensions: [mp4, webm]
+                  maxsize: 20MB
+              - {name: caption, label: 视频说明, type: string}
+      - {name: published, label: 发布（关闭为草稿）, type: boolean, default: true}
   - name: moments
     label: 折页 · 生活碎片
     type: collection
