@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"node build.cjs","outputDirectory":"dist"}
+{"framework":null,"buildCommand":"node build.cjs","outputDirectory":"dist","headers":[{"source":"/folio-sync.json","headers":[{"key":"Cache-Control","value":"no-store, max-age=0"},{"key":"Access-Control-Allow-Origin","value":"https://folio-private-studio-ksg16.vercel.app"}]}]}
