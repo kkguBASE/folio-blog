@@ -93,7 +93,7 @@
     },
     {
       "_block": "image",
-      "file": "/uploads/multi-agent-reviewer-config.png",
+      "file": "/uploads/folio-3dbf4061-943f-4609-8edf-87e079bedfc0.jpg",
       "caption": "Reviewer 角色配置 · reviewer.toml"
     },
     {
@@ -102,7 +102,7 @@
     },
     {
       "_block": "image",
-      "file": "/uploads/multi-agent-concurrency-config.png",
+      "file": "/uploads/folio-c6092ea6-091b-4ca7-bf3b-96acf758e327.jpg",
       "caption": "并发限制 · config.toml"
     },
     {
