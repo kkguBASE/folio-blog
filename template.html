@@ -435,16 +435,17 @@ function installAgentGuideToc(p){
   const root=$('articleBody'), reader=$('reader');
   let back=$('agentGuideTocBack');
   if(back){back.hidden=true;back.onclick=null;}
-  if(p.cat!=='计算机'||!(p.title==='AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念'||(p.title.startsWith('从零理解 AI Agent 的 ')&&p.title.endsWith('核心概念'))))return;
+  const workflow=p.title==='从一句需求到稳定交付：把 Claude 工作流真正做明白';
+  if(p.cat!=='计算机'||!(workflow||p.title==='AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念'||(p.title.startsWith('从零理解 AI Agent 的 ')&&p.title.endsWith('核心概念'))))return;
   const groups=[];let group=null,concepts=0;
   for(const h of root.querySelectorAll('h3,h4')){
     if(h.tagName==='H3'){group={heading:h,items:[]};groups.push(group);}
-    else if(group&&/^\d+\.\s/.test(h.textContent)){group.items.push(h);concepts++;}
+    else if(group&&(workflow||/^\d+\.\s/.test(h.textContent))){group.items.push(h);concepts++;}
   }
   if(!concepts)return;
   const nav=document.createElement('nav');nav.className='agent-guide-toc';nav.id='agentGuideToc';nav.setAttribute('aria-label','文章目录');nav.tabIndex=-1;
-  const title=document.createElement('div');title.className='agt-title';title.textContent='文章目录 · '+concepts+' 个概念';nav.append(title);
-  const hint=document.createElement('div');hint.className='agt-hint';hint.textContent='展开章节，点击概念直达正文；阅读时可点击顶部「目录」返回。';nav.append(hint);
+  const title=document.createElement('div');title.className='agt-title';title.textContent=workflow?'文章目录 · '+groups.length+' 章 / '+concepts+' 节':'文章目录 · '+concepts+' 个概念';nav.append(title);
+  const hint=document.createElement('div');hint.className='agt-hint';hint.textContent=workflow?'展开章节，点击小节直达正文；阅读时可点击顶部「目录」返回。':'展开章节，点击概念直达正文；阅读时可点击顶部「目录」返回。';nav.append(hint);
   const jump=target=>{
     target.tabIndex=-1;target.focus({preventScroll:true});
     const r=reader.getBoundingClientRect(),head=reader.querySelector('.dialog-head'),bar=reader.querySelector('.reading-progress');
@@ -456,8 +457,9 @@ function installAgentGuideToc(p){
   for(const g of groups){
     if(!g.items.length){nav.append(button(g.heading.textContent+' ↗',g.heading));continue;}
     const details=document.createElement('details'),summary=document.createElement('summary');
-    const first=g.items[0].textContent.match(/^\d+/)[0],last=g.items[g.items.length-1].textContent.match(/^\d+/)[0];
-    summary.textContent=g.heading.textContent+' · '+first+'—'+last;details.append(summary);
+    if(workflow){summary.textContent=g.heading.textContent+' · '+g.items.length+' 节';}
+    else{const first=g.items[0].textContent.match(/^\d+/)[0],last=g.items[g.items.length-1].textContent.match(/^\d+/)[0];summary.textContent=g.heading.textContent+' · '+first+'—'+last;}
+    details.append(summary);
     const entries=document.createElement('div');entries.className='agt-entries';entries.append(button('跳转至本章开头 ↗',g.heading));
     for(const h of g.items)entries.append(button(h.textContent,h));details.append(entries);nav.append(details);
   }
