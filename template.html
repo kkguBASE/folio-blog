@@ -435,7 +435,7 @@ function installAgentGuideToc(p){
   const root=$('articleBody'), reader=$('reader');
   let back=$('agentGuideTocBack');
   if(back){back.hidden=true;back.onclick=null;}
-  if(p.cat!=='计算机'||!['从零理解 AI Agent 的 85 个核心概念','AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念'].includes(p.title))return;
+  if(p.cat!=='计算机'||!(p.title==='AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念'||(p.title.startsWith('从零理解 AI Agent 的 ')&&p.title.endsWith('核心概念'))))return;
   const groups=[];let group=null,concepts=0;
   for(const h of root.querySelectorAll('h3,h4')){
     if(h.tagName==='H3'){group={heading:h,items:[]};groups.push(group);}
