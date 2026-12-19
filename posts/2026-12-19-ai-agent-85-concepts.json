@@ -396,6 +396,254 @@
     {
       "_block": "text",
       "text": "## 十二、配套阅读\n\n原文：A Visual Guide to Agent Harnesses\nhttps://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses\n\nBuilding Effective Agents\nhttps://www.anthropic.com/research/building-effective-agents\n\nEffective Context Engineering for AI Agents\nhttps://www.anthropic.com/research/effective-context-engineering-for-ai-agents\n\nReAct 论文\nhttps://arxiv.org/abs/2210.03629\n\nCodeAct 论文\nhttps://arxiv.org/abs/2402.01030\n\nReflexion 论文\nhttps://arxiv.org/abs/2303.11366\n\n## 结语：把计算机基础串联起来\n\n数据结构对应队列、索引与任务图；操作系统对应进程、线程、内存、文件、并发和隔离；计网对应 HTTP 与客户端服务器；计组对应 CPU、GPU 和推理性能；数据库对应会话与知识库；软件工程对应模块化、测试、版本管理和部署。先从小型智能体开始，让三项工具、执行循环与会话存储真正运行起来，再增加更复杂的机制。"
+    },
+    {
+      "_block": "text",
+      "text": "## 进阶篇导读：从 85 个基础概念到 135 个核心概念\n\n以下是新增的 50 个主流工程概念，按照推理架构、上下文、工具、协作、RAG、记忆、运行机制、评估安全的学习顺序排列。每个概念都附有通俗例子；编号承接基础篇，不重新从 01 开始。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十三、进阶篇：模型推理与智能体架构"
+    },
+    {
+      "_block": "text",
+      "text": "### 86. CoT（思维链）\n\nCoT 全称 Chain of Thought。大白话来说，就是把复杂问题拆成多个中间推理步骤，而不是直接猜答案。例如商品原价 200 元，打八折再减 20 元：先算 200×0.8=160，再算 160−20=140。智能体也可以使用分步分析的思想排查故障。需要注意，模型展示的推理说明不一定等于真实内部计算过程，也不能保证答案正确。"
+    },
+    {
+      "_block": "text",
+      "text": "### 87. Self-Consistency（自一致性）\n\n让模型通过多条不同推理路径处理同一个问题，再比较答案，通常选择多数结果。例如三条独立路径分别算出 140、160、140，就选择 140。类似请几个人分别做同一道题再比较结果。多数一致仍可能全部错误；多次生成也会增加费用。"
+    },
+    {
+      "_block": "text",
+      "text": "### 88. Self-Refine（自我精炼）\n\n模型先生成初稿，再依据反馈检查问题并修改。例如博客后台第一版未处理空标题，第二版增加参数校验，第三版补充异常处理。流程：生成初稿 → 检查问题 → 修改 → 再检查。Self-Consistency 比较多个候选；Self-Refine 则在已有结果基础上迭代优化。实际系统应设置返工上限，并使用真实测试验证功能。"
+    },
+    {
+      "_block": "text",
+      "text": "### 89. Reasoning Effort（推理强度）\n\n让支持此设置的模型使用不同程度的推理计算资源。翻译一句话或解释简单代码通常不必设置最高强度；复杂算法、跨文件故障和系统设计可能值得使用更高强度。更高强度可能增加响应时间和费用，并不保证正确，也不是所有模型都支持。"
+    },
+    {
+      "_block": "text",
+      "text": "### 90. Plan-and-Execute（规划与执行）\n\n先制定整体计划，再执行具体任务。例如开发博客后台：规划员明确需求、接口、任务依赖和验收标准；执行员写代码、修改文件并测试；发现计划不可行时重新规划。ReAct 更强调边行动边根据反馈调整，Plan-and-Execute 更强调先形成总体计划，二者可以结合。"
+    },
+    {
+      "_block": "text",
+      "text": "### 91. Prompt Chaining（提示词链）\n\n把复杂任务拆成多次模型调用，前一次输出作为后一次输入。例如处理一篇英文技术文章：提取要点 → 翻译 → 补充通俗案例 → 检查准确性。每一步目标更明确，也便于单独验证，但前一步错误可能传到后面，多次调用也会增加成本。"
+    },
+    {
+      "_block": "text",
+      "text": "### 92. Supervisor Pattern（监督者模式）\n\n设置主智能体负责协调子智能体。用户要求修复博客时，主控可以让调查员查原因，开发员改代码，测试员验收，最终由主控汇总。主控决定谁做什么、何时执行、有什么权限、预算多少。简单任务直接完成，复杂任务才按需分工，不必每次启动全部专家。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十四、进阶篇：上下文工程"
+    },
+    {
+      "_block": "text",
+      "text": "### 93. Prompt Caching（提示词缓存）\n\n假设连续十次向模型提交同一份 10000 Token 的项目说明，每次只改变问题。提示词缓存可以复用相同输入前缀已经完成的计算，减少重复处理和可能的费用。它并不代表缓存 Token 不占用上下文窗口，也不意味着全部免费。具体缓存条件与计价依赖模型服务。"
+    },
+    {
+      "_block": "text",
+      "text": "### 94. KV Cache（键值缓存）\n\n大模型逐词元生成内容时，需要利用前面词元的信息。注意力机制会产生 Key 和 Value，KV Cache 保存已经计算好的相关数据，避免每生成一个新词元都重新计算这些部分。例如生成“我正在学习人工智能”后，下一个词元可以复用前面的 K/V 数据。Prompt Caching 主要关注跨请求复用相同输入前缀，KV Cache 是更底层的注意力计算缓存。"
+    },
+    {
+      "_block": "text",
+      "text": "### 95. Context Injection（上下文注入）\n\n外部程序主动将相关资料加入模型输入。用户说“修复数据库连接”，Harness 可以自动提供数据库类型、项目规范、配置文件位置和最近错误日志。这样不必每次重新说明项目背景。正常上下文注入不同于恶意 Prompt Injection；外部资料也不能自动取得指令权限。"
+    },
+    {
+      "_block": "text",
+      "text": "### 96. Context Pruning（上下文裁剪）\n\n移除当前不再需要的信息。例如读取十个项目文件后发现只有两个与故障有关，就不再向模型提供其余八个文件。裁剪是删除不相关内容；压缩是归纳摘要；截断是保留部分；卸载是移到外部存储。裁剪应保留关键约束、证据及可能需要的信息。"
+    },
+    {
+      "_block": "text",
+      "text": "### 97. Context Offloading（上下文卸载）\n\n将大量暂时不用的信息保存到外部文件或数据库，而非一直占用模型上下文。例如完整日志有 50000 行，只向模型提供文件路径、总行数、HTTP 429 错误和第 38201 行附近的位置；需要细节时再读取。类似将暂时不用的数据移出有限的工作空间，但并非操作系统分页本身。"
+    },
+    {
+      "_block": "text",
+      "text": "### 98. Context Rot（上下文退化）\n\n随着上下文越来越长，模型利用其中重要信息的能力可能下降。例如用户最初要求不改变首页布局，经过几十轮读取代码和日志，模型可能遗漏这项约束。上下文越长不一定越有效，可通过保留关键规则、检索、裁剪、压缩和程序化检查改善。"
+    },
+    {
+      "_block": "text",
+      "text": "### 99. JIT Context Retrieval（即时上下文检索）\n\nJust-In-Time：真正需要资料时才获取。例如智能体能访问 1000 个文件，修复登录时先搜索 login.py、auth.py 等相关文件，只读取必要部分。需要更多证据时再追加，而不是一开始将所有代码发送给模型。它能减少上下文噪声，但检索也可能遗漏关键内容。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十五、进阶篇：工具调用与环境交互"
+    },
+    {
+      "_block": "text",
+      "text": "### 100. Structured Outputs（结构化输出）\n\n要求模型按照约定的数据结构输出结果。例如文章分类助手返回标题、分类、重要性和是否推荐，后端即可直接解析并存入数据库。\n\n```json\n{\"title\":\"Agent Harness 入门\",\"category\":\"计算机\",\"importance\":9,\"recommended\":true}\n```\n\n结构化输出解决格式问题，仍需要验证业务规则和事实准确性。"
+    },
+    {
+      "_block": "text",
+      "text": "### 101. Parallel Tool Calling（并行工具调用）\n\n模型一次提出多个互不依赖的工具请求，运行时可以并发执行。例如三个订阅源各需要约 2 秒，串行理想耗时 6 秒，并发等待理想耗时约 2 秒。如果后一个请求必须使用前一个的结果，就应按依赖顺序执行。还要考虑限流、并发上限和写入冲突。"
+    },
+    {
+      "_block": "text",
+      "text": "### 102. Programmatic Tool Calling（程序化工具调用）\n\n让模型生成程序来组织循环、分支及工具调用，只把需要的结果返回模型。例如读取 100 篇文章后用 Python 找出最长标题：\n\n```python\narticles = get_articles()\nlongest = max(articles, key=lambda article: len(article['title']))\nprint(longest['title'])\n```\n\n无需把每篇文章的完整中间数据都传回模型。它与 CodeAct 密切相关；上述示例假设工具可用且文章非空，实际执行应在受控环境中进行。"
+    },
+    {
+      "_block": "text",
+      "text": "### 103. Tool Discovery（工具发现）\n\n让智能体了解外部服务开放了哪些工具及其参数。例如博客服务可以列出 search_articles、create_article、update_article、upload_image 等工具定义。MCP 支持发现服务器提供的工具。知道工具存在并不等于拥有执行权限。"
+    },
+    {
+      "_block": "text",
+      "text": "### 104. Dynamic Tool Loading（动态工具加载）\n\n按照当前任务选取工具，而非每次把成百上千个工具描述都放进上下文。例如修改博客只加载博客、文件及相关测试工具，不必同时加载邮件、日历等无关能力。工具发现回答有哪些工具，动态加载回答此时提供哪些工具。"
+    },
+    {
+      "_block": "text",
+      "text": "### 105. Computer Use（计算机操作）\n\n让智能体借助外部工具获取屏幕、识别界面、点击按钮、输入文字并观察结果，形成循环。适合没有合适 API 的软件。界面可能变化、模型可能点错，因此关键操作必须检查权限与实际结果。"
+    },
+    {
+      "_block": "text",
+      "text": "### 106. Browser Use（浏览器操作）\n\n专门针对网页进行导航、填写表单、点击链接及读取内容。可通过截图操作，也可使用 DOM（文档对象模型）及 Playwright、Selenium 等浏览器自动化接口。Computer Use 涵盖更广泛的计算机界面，Browser Use 聚焦浏览器，API Calling 则直接请求软件接口。有可靠 API 时通常优先考虑 API。"
+    },
+    {
+      "_block": "text",
+      "text": "### 107. Code Interpreter（代码解释器）\n\n让模型生成代码并在外部环境实际运行。例如分析 10000 条表格记录，使用 Python、Pandas、NumPy 和 Matplotlib 计算均值、发现异常并绘制图表。真正的结果来自程序运行，而不仅是模型描述。运行不可信代码需要沙箱、资源限制和权限管理。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十六、进阶篇：多智能体协作与通信"
+    },
+    {
+      "_block": "text",
+      "text": "### 108. A2A（智能体间通信协议）\n\nAgent2Agent Protocol 为不同智能体发现能力、委派任务、交换消息和获取结果提供通信标准。例如 Python 研究智能体与 JavaScript 博客智能体使用不同模型和框架，也可通过共同协议协作。MCP 主要连接 AI 应用与工具和资源；A2A 主要连接独立智能体，二者可以共存。"
+    },
+    {
+      "_block": "text",
+      "text": "### 109. Handoff（任务移交）\n\n将任务或会话控制权转给更适合的智能体。通用助手遇到专业数据库故障后，把任务交给数据库智能体接管，类似客服转接技术部门。接管者可能直接负责最终回复。"
+    },
+    {
+      "_block": "text",
+      "text": "### 110. Delegation（任务委派）\n\n主智能体把部分工作分配给其他智能体，但通常保留整体责任。例如委派调查员寻找故障、测试员验证修复，最终主控交付。Handoff 更像移交控制权，Delegation 更像分派工作；各框架命名可能略有差异。"
+    },
+    {
+      "_block": "text",
+      "text": "### 111. Agent as Tool（智能体工具化）\n\n把一个智能体包装成主智能体可以调用的工具。例如 research_agent() 接到研究任务后独立完成多轮搜索，再返回研究结论，主智能体继续处理并生成最终回答。不同于直接移交会话控制权。"
+    },
+    {
+      "_block": "text",
+      "text": "### 112. Shared State（共享状态）\n\n多个智能体读取同一份任务状态，例如调查员写入错误原因，开发员更新修改文件，测试员更新通过和失败数量。\n\n```json\n{\"task\":\"修复博客上传\",\"status\":\"testing\",\"modified_files\":[\"upload.py\"],\"tests_passed\":8,\"tests_failed\":2}\n```\n\n可用数据库或其他存储实现；同时写入时应通过事务、锁或明确的写入规则避免冲突。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十七、进阶篇：RAG 与知识检索"
+    },
+    {
+      "_block": "text",
+      "text": "### 113. GraphRAG（图检索增强生成）\n\n利用实体之间的关系辅助检索和回答，而非只找相似文本片段。例如知识库记录 AI Agent 使用工具、工具可通过 MCP 接入、RAG 可使用向量数据库。查询跨文档关系时，可以沿关系图寻找相关信息，某些实现也利用社区摘要回答整体性问题。它通常比普通文本检索更复杂，不是所有问题都需要图检索。"
+    },
+    {
+      "_block": "text",
+      "text": "### 114. Knowledge Graph（知识图谱）\n\n用节点表示实体，用边表示关系。例如 Python 属于编程语言；FastAPI 使用 Python；SQLite 属于数据库；FastAPI 可以连接 SQLite。这就是数据结构中图的应用。知识图谱组织关系，GraphRAG 则利用这些关系辅助检索与生成。"
+    },
+    {
+      "_block": "text",
+      "text": "### 115. Multimodal RAG（多模态检索增强生成）\n\n检索对象不仅有文字，也可能包括图片、音频和视频。例如搜索 TCP 拥塞控制，同时找回教材文字、拥塞窗口曲线、流程图及对应来源位置。系统需要能够索引并理解不同模态，也可以使用文本描述作为辅助索引。"
+    },
+    {
+      "_block": "text",
+      "text": "### 116. Query Rewriting（查询重写）\n\n将模糊问题转换为更适合检索的表达。例如“为什么那个 AI 一直转”重写成“智能体执行循环无法终止、重复工具调用、最大迭代次数限制”。重写是为了提升检索效果，不能改变原始意图。"
+    },
+    {
+      "_block": "text",
+      "text": "### 117. Query Decomposition（查询分解）\n\n将复杂问题拆成多个可独立检索的小问题。例如比较 LangChain 与 LangGraph 是否适合长期智能体，可以分别查询两者功能、状态管理、工作流能力和任务恢复，最后综合结果。"
+    },
+    {
+      "_block": "text",
+      "text": "### 118. Multi-Query Retrieval（多查询检索）\n\n针对同一主题使用多种表达搜索。例如 Agent 无限循环、LLM 重复工具调用、智能体停止条件设计。不同措辞可能找到不同资料。查询分解侧重拆成子问题，多查询检索侧重扩大相关资料覆盖范围。"
+    },
+    {
+      "_block": "text",
+      "text": "### 119. Reciprocal Rank Fusion（倒数排名融合，RRF）\n\n把多个检索系统的排名转化为可相加的分数。假设 BM25 排名 A、B、C，向量检索排名 B、C、A，则 B 在两边都较靠前。常见公式 RRF(d)=Σ 1/(k+r_i(d))，其中 r_i 是文档在第 i 个列表的排名，k 为平滑常数。以 k=60 为例，A 得分约 0.03227，B 约 0.03252，C 约 0.03200，综合排序 B、A、C。无需强行统一两类检索原始评分尺度。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十八、进阶篇：智能体记忆管理"
+    },
+    {
+      "_block": "text",
+      "text": "### 120. Memory Extraction（记忆提取）\n\n从大量对话和执行记录筛选值得保存的事实、约束或经验。例如提取项目使用 Python、FastAPI、SQLite，以及修改后必须测试的工作规范。不是全部聊天都应长期保存；临时信息和敏感信息需要依据用途与隐私要求处理。"
+    },
+    {
+      "_block": "text",
+      "text": "### 121. Memory Retrieval（记忆检索）\n\n在当前任务需要时找回相关记忆。例如修复 RSS 时优先查找订阅源结构、去重规则、过去故障和测试经验，而非全部个人项目记录。Extraction 负责把值得保留的信息提取出来，Retrieval 负责在需要时找到它。"
+    },
+    {
+      "_block": "text",
+      "text": "### 122. Memory Consolidation（记忆巩固）\n\n将零散、重复记录整理成清晰、稳定的知识。例如“代码修改后测试”“博客发布前验证”“提交前检查功能”可以归纳为项目变更应执行相关验证并报告结果。若信息矛盾，应检查来源、时间与适用范围，不应盲目合并。"
+    },
+    {
+      "_block": "text",
+      "text": "### 123. Memory Forgetting（记忆遗忘机制）\n\n让记忆系统能够删除、替换、标记过期或降低旧信息优先级。例如数据库从 SQLite 迁移到 PostgreSQL 后，应避免继续使用旧配置。临时状态可设置保留期限，长期有效的知识按需保留，用户要求删除的数据需按隐私规则处理。完整流程：提取 → 整理巩固 → 存储 → 按需检索，同时处理过时及应删除的内容。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十九、进阶篇：生产级运行机制"
+    },
+    {
+      "_block": "text",
+      "text": "### 124. Durable Execution（持久化执行）\n\n任务执行到第八步时服务器崩溃，普通程序可能从第一步重来；持久化执行保存状态和执行记录，重启后尽量恢复已完成进度。例如已经抓取 500 篇文章，不必因摘要阶段失败而重新抓取全部。还需处理外部副作用、重复执行与幂等性。"
+    },
+    {
+      "_block": "text",
+      "text": "### 125. Checkpointing（检查点机制）\n\n像游戏存档，每完成重要阶段保存状态。例如已完成读取、去重、分类，下一步生成摘要。\n\n```json\n{\"task_id\":\"task_001\",\"completed\":[\"读取文章\",\"内容去重\",\"文章分类\"],\"next_step\":\"生成摘要\"}\n```\n\n程序重启后读取检查点恢复。它是持久化执行的一种关键机制，但保存检查点本身不能保证所有外部操作可安全重放。"
+    },
+    {
+      "_block": "text",
+      "text": "### 126. State Machine（状态机）\n\n用明确状态和转换规则控制任务。例如 Pending（等待）→ Running（执行）→ Testing（测试）→ Completed（完成）或 Failed（失败）。失败后可按规则有限重试；没有达到验收条件不能标记成功。也可设置 Paused、Cancelled 等状态管理暂停和取消。"
+    },
+    {
+      "_block": "text",
+      "text": "### 127. DAG（有向无环图）\n\n由带方向的边组成，沿箭头无法回到原节点。例子：需求分析 → 前端开发与后端开发 → 集成测试 → 部署。前后端在接口明确后可并行，集成测试必须等待两边完成。拓扑排序可确定合法的执行顺序。含循环返工的流程则需要支持循环的图、状态机或将每次迭代单独展开。"
+    },
+    {
+      "_block": "text",
+      "text": "### 128. Streaming（流式输出）\n\n服务器不必等待完整答案生成完毕，而是将已生成内容分段返回客户端。例如聊天界面文字逐渐出现，也可以实时展示工具执行状态、任务进度和测试结果。它改善等待体验，但不一定缩短任务整体耗时。"
+    },
+    {
+      "_block": "text",
+      "text": "### 129. Hooks（钩子机制）\n\n程序在某个特定执行时机自动触发额外逻辑。例如模型调用前检查预算、工具执行前检查权限、工具执行后保存日志、代码修改后执行测试、任务结束后生成报告。这样关键保障由程序触发，而不是完全依靠模型记住。钩子的具体名称和触发条件由框架或开发者定义。"
+    },
+    {
+      "_block": "text",
+      "text": "### 130. Model Fallback（模型降级与备援）\n\n首选模型因超时、不可用或容量不足而失败时，按规则切换备用模型。备用模型不一定更弱，也可能是其他提供商的同等能力模型。Model Routing 是主动根据任务选择模型，Fallback 是原方案遇到问题时使用备选。要验证备用模型支持需要的工具、数据格式和安全要求。"
+    },
+    {
+      "_block": "text",
+      "text": "## 二十、进阶篇：智能体评估与安全"
+    },
+    {
+      "_block": "text",
+      "text": "### 131. Agent Evals（智能体评估）\n\n设计标准任务和验收规则，客观评价智能体的表现。例如订阅源失效应准确识别原因；网络超时应合理重试；重复文章不应重复推送；无新增时不发消息；修改后不破坏旧功能。100 个测试任务通过 85 个，该测试集成功率为 85%。还应记录费用、耗时、安全性和工具调用准确率。"
+    },
+    {
+      "_block": "text",
+      "text": "### 132. LLM-as-a-Judge（大模型评审）\n\n由模型依据指定标准评价输出。例如对博客的技术准确性、易懂程度、完整性、案例实用性、逻辑性各评 9、8、9、7、8 分，平均 8.2 分。这只是教学示例。适合难以用固定规则衡量的内容，但评审模型可能有偏见和错误，代码功能应优先结合真实运行测试。"
+    },
+    {
+      "_block": "text",
+      "text": "### 133. Trace Grading（执行轨迹评分）\n\n不仅检查最终结果，还检查工具调用、任务移交、修改范围、消耗及验证过程。例如 A 报告成功却调用 40 次工具、消耗 80000 Token、改了 6 个无关文件且未测试；B 调用 8 次、消耗 20000 Token、没有无关改动并执行测试。在同等任务完成质量下，B 的执行轨迹通常更理想。这里数字仅为假设；评估应根据可核验记录。"
+    },
+    {
+      "_block": "text",
+      "text": "### 134. RBAC（基于角色的访问控制）\n\nRole-Based Access Control：先定义角色，再为角色设置权限。例如调查员只读，开发员可修改授权文件并运行测试，测试员可读文件及运行测试，发布管理员拥有经授权的发布权限。角色权限应由后端强制执行，遵循最小权限原则，不能仅依靠自然语言提示。"
+    },
+    {
+      "_block": "text",
+      "text": "### 135. Secret Management（密钥管理）\n\n将 API Key、GitHub Token、数据库密码等敏感凭证与源代码分开保存，程序通过环境变量或专门的密钥服务读取。例如：\n\n```python\nimport os\napi_key = os.environ['API_KEY']\n```\n\n可使用 GitHub Actions Secrets、部署平台环境变量或密钥管理系统。还需考虑权限范围、有效期、轮换、泄露后撤销和日志脱敏。不要将真实密钥写进公开仓库、浏览器端代码或日志。"
+    },
+    {
+      "_block": "text",
+      "text": "## 二十一、把新增概念串联起来\n\n用户提出任务 → 理解与规划（CoT、Plan-and-Execute）→ 上下文准备（Caching、Pruning、JIT）→ 按需协作（Supervisor、Delegation、A2A）→ 检索和执行（GraphRAG、Parallel Tool Calling）→ 状态与记忆（Shared State、Checkpoint、Memory）→ 评估优化（Self-Refine、Evals、Trace Grading）→ 交付（Structured Outputs、Hooks）。\n\n全程由 RBAC、密钥管理、预算和模型备援提供保障。不要求每个任务都经过全部环节。先用简单方案，遇到真实瓶颈再引入相应机制。"
+    },
+    {
+      "_block": "text",
+      "text": "## 二十二、优先学习的 20 个进阶概念\n\n- 降低消耗：Prompt Caching、Context Pruning、Context Offloading、JIT Context Retrieval、Dynamic Tool Loading。\n- 执行能力：Plan-and-Execute、Structured Outputs、Parallel Tool Calling、Programmatic Tool Calling、Agent as Tool。\n- 后端工程：Shared State、Durable Execution、Checkpointing、State Machine、Hooks。\n- 可靠性与安全：Model Fallback、Agent Evals、Trace Grading、RBAC、Secret Management。"
+    },
+    {
+      "_block": "text",
+      "text": "## 二十三、进阶资料与结语\n\nOpenAI Agents SDK\nhttps://openai.github.io/openai-agents-python/\n\nAnthropic Advanced Tool Use\nhttps://www.anthropic.com/research/advanced-tool-use\n\nA2A 官方文档\nhttps://a2a-protocol.org/\n\nLangGraph 官方文档\nhttps://docs.langchain.com/oss/python/langgraph/overview\n\nMicrosoft RAG 检索指南\nhttps://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval\n\n85 个基础概念帮助理解如何构建智能体；50 个进阶概念帮助理解如何让智能体更加高效、可靠、可控。累计 135 个编号概念。以上场景、数字和代码均为教学示例，不是实际系统性能测试报告。"
     }
   ],
   "published": true,
