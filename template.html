@@ -431,10 +431,35 @@ let fontStep=0;try{fontStep=Number(localStorage.getItem('folio-font'))||0}catch{
 const folioRoman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function updateFolioEdition(){const i=view==='category'?categories.findIndex(c=>c[0]===active)+1:({home:0,archive:7,moments:8,radio:9,capsules:10,museum:11,terminal:12,about:13,search:14}[view]??0);$('folioEdition').textContent='VOL. '+(folioRoman[i]||String(i+1))+' · '+String(i+1).padStart(2,'0')}
 function progress(){const d=$('reader');const max=d.scrollHeight-d.clientHeight;$('progressBar').style.width=(max>0?Math.min(100,Math.max(0,d.scrollTop/max*100)):100)+'%'}
+function installLlmCourseToc(root,reader,back){
+  const nav=document.createElement('nav');nav.className='agent-guide-toc';nav.id='agentGuideToc';nav.tabIndex=-1;nav.setAttribute('aria-label','课程目录');
+  const title=document.createElement('div');title.className='agt-title';title.textContent='课程目录';nav.append(title);
+  const hint=document.createElement('div');hint.className='agt-hint';hint.textContent='展开章节与知识板块，点击知识点直达正文；顶部「目录」可返回。';nav.append(hint);
+  const jump=target=>{
+    target.tabIndex=-1;target.focus({preventScroll:true});
+    const r=reader.getBoundingClientRect(),head=reader.querySelector('.dialog-head'),bar=reader.querySelector('.reading-progress');
+    const offset=Math.max(head?head.getBoundingClientRect().bottom-r.top:0,bar?bar.getBoundingClientRect().bottom-r.top:0,64)+12;
+    reader.scrollTo({top:Math.max(0,reader.scrollTop+target.getBoundingClientRect().top-r.top-offset),behavior:'instant'});
+    requestAnimationFrame(progress);
+  };
+  const button=(label,target)=>{const b=document.createElement('button');b.type='button';b.className='agt-link';b.textContent=label;b.onclick=()=>jump(target);return b;};
+  const group=(label,parent,heading)=>{const d=document.createElement('details'),s=document.createElement('summary'),entries=document.createElement('div');s.textContent=label;entries.className='agt-entries';d.append(s,entries);entries.append(button('跳转至此处 ↗',heading));parent.append(d);return entries;};
+  let chapter=null,part=null,count=0;
+  for(const h of root.querySelectorAll('h3,h4,h5')){
+    if(h.tagName==='H3'){chapter=group(h.textContent,nav,h);part=null;count++;}
+    else if(h.tagName==='H4'&&chapter){part=group(h.textContent,chapter,h);}
+    else if(h.tagName==='H5'&&chapter){(part||chapter).append(button(h.textContent,h));}
+  }
+  if(!count)return;
+  root.prepend(nav);
+  if(!back){back=document.createElement('button');back.id='agentGuideTocBack';back.type='button';back.textContent='目录';back.setAttribute('aria-label','返回文章目录');reader.querySelector('.reader-tools').prepend(back);}
+  back.hidden=false;back.onclick=()=>jump(nav);
+}
 function installAgentGuideToc(p){
   const root=$('articleBody'), reader=$('reader');
   let back=$('agentGuideTocBack');
   if(back){back.hidden=true;back.onclick=null;}
+  if(p.cat==='计算机'&&p.title==='大语言模型：Hugging Face LLM Course'){installLlmCourseToc(root,reader,back);return;}
   const workflow=p.title==='从一句需求到稳定交付：把 Claude 工作流真正做明白'||p.title==='别急着给 AI 招十个员工：从一个 Codex 会话到可控的多智能体系统';
   if(p.cat!=='计算机'||!(workflow||p.title==='AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念'||(p.title.startsWith('从零理解 AI Agent 的 ')&&p.title.endsWith('核心概念'))))return;
   const groups=[];let group=null,concepts=0;

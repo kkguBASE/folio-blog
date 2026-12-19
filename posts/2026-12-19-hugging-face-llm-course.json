@@ -1,0 +1,1003 @@
+{
+  "title": "大语言模型：Hugging Face LLM Course",
+  "cat": "计算机",
+  "desc": "Hugging Face LLM Course 中文学习笔记，持续更新。从第0章环境准备开始，逐步理解大语言模型的原理与开发实践。",
+  "date": "2026-12-19",
+  "body": "",
+  "sections": [
+    {
+      "_block": "text",
+      "text": "## 第0章：从零理解 AI 开发环境"
+    },
+    {
+      "_block": "text",
+      "text": "本系列是 Hugging Face LLM Course 的中文学习笔记，将持续添加后续章节。第0章以官方环境准备为主，另外扩展 Python、API、模型权重、Transformer、依赖管理、Jupyter 等基础知识，帮助完全没有接触过 AI 的读者理解各个工具的关系。示例中的模型分数、路径和部分参数是教学假设，并非真实运行测量。"
+    },
+    {
+      "_block": "text",
+      "text": "官方课程原文：\nhttps://huggingface.co/learn/llm-course/chapter0/1"
+    },
+    {
+      "_block": "text",
+      "text": "### 一、AI 开发体系"
+    },
+    {
+      "_block": "text",
+      "text": "#### 01. 开发一个 AI 程序需要什么？"
+    },
+    {
+      "_block": "text",
+      "text": "假设你开发一个中文转英文的翻译软件。用户输入中文，应用程序接收问题，用 Python 编写调用逻辑，通过 Transformers 加载模型和分词器，模型依照自己的架构和权重进行计算，PyTorch 等框架负责大量数学运算，CPU 或 GPU 真正完成底层计算，最后把英文返回给用户。这些层互相配合，并不是互相替代的产品。"
+    },
+    {
+      "_block": "text",
+      "text": "VS Code 用来编辑代码，解释器运行代码，pip 安装工具，Conda 管理环境，PATH 帮助 Shell 寻找可执行程序，Hugging Face 提供模型和数据，Jupyter 便于分块实验，Colab 提供远程计算环境。操作系统、硬件、驱动和存储也是开发环境的一部分。环境配置成功的标准不是安装窗口显示成功，而是程序能够正常运行并得到正确结果。"
+    },
+    {
+      "_block": "text",
+      "text": "### 二、Python、终端与 PATH"
+    },
+    {
+      "_block": "text",
+      "text": "#### 02. Python、解释器和 VS Code"
+    },
+    {
+      "_block": "text",
+      "text": "Python 是表达程序指令的语言。解释器才是真正执行它的软件；VS Code 是帮助你编写、调试和组织代码的编辑器。就像菜谱、厨师和写菜谱的笔记本一样，三者职责不同。常见 CPython 会把源代码转换成字节码，再由虚拟机执行。Python 版本影响库的兼容性，并非越新越好。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nprint(10 + 20)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "将上面的代码保存为 main.py，终端执行 python main.py，输出 30。即使没有 VS Code，只要解释器和文件存在，也能运行。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 03. 终端、Shell 和命令行"
+    },
+    {
+      "_block": "text",
+      "text": "终端是输入文字、查看结果的窗口；Shell 是理解命令并启动程序的工具，例如 CMD、PowerShell、Bash；CLI 是通过文字命令与程序交互的方式。输入 python --version 时，Shell 识别程序名称和参数，找到 Python 并启动它，Python 输出版本信息，终端将其显示出来。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 04. PATH 环境变量到底是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "PATH 是一个由多个目录组成的搜索列表，不是 Python 专属的设置。如果 Python 安装在 C:\\Anaconda3\\python.exe，直接写完整路径就能启动它；如果只输入 python，Shell 就需要按照自己的命令查找规则找到可执行文件。假设 PATH 的顺序是 C:\\Windows\\System32、C:\\Python311、C:\\Anaconda3，且没有别名等其他规则影响，第一处没有 python.exe，第二处找到了，于是运行第二处的 Python，不会继续选择 Anaconda 的 Python。"
+    },
+    {
+      "_block": "text",
+      "text": "所以，同一台电脑可以有多个 Python，但终端实际使用的版本取决于命令的查找结果。环境激活会调整当前 Shell 的 PATH 等设置，让指定环境的程序优先被找到。"
+    },
+    {
+      "_block": "text",
+      "text": "```powershell\n$env:Path -split ';'\nwhere.exe python\npython --version\npython -c \"import sys; print(sys.executable)\"\n```"
+    },
+    {
+      "_block": "text",
+      "text": "第一条查看 PowerShell 的 PATH 目录；第二条列出可找到的 Python；最后一条直接告诉你当前实际执行的解释器路径。CMD 中可以用 echo %PATH%，Linux/macOS 可用 which python。PATH 负责寻找可执行程序，而 Python 内部的 sys.path 负责寻找 import 的模块，PYTHONPATH 可以影响后者。安装库却无法导入，先检查解释器，不要随意修改系统 PATH。"
+    },
+    {
+      "_block": "text",
+      "text": "### 三、模块、包、库、框架和 API"
+    },
+    {
+      "_block": "text",
+      "text": "#### 05. 为什么要使用别人写好的代码？"
+    },
+    {
+      "_block": "text",
+      "text": "假设你写了一个计算商品总价的函数，另一个项目也需要同样的功能，就可以将其保存到独立文件再调用，而不是反复编写。模块是可重复使用的代码单元，包用来组织相关模块（可安装的软件分发包又是相关但不同的概念），库提供大量现成功能，框架提供更完整的开发体系。这些称呼没有绝对边界。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\n# calculator.py\ndef total(price, number):\n    return price * number\n```"
+    },
+    {
+      "_block": "text",
+      "text": "```python\n# main.py\nimport calculator\nprint(calculator.total(2, 3))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "安装软件是把工具放进环境，import 是让当前程序使用已经安装或可找到的工具，两者不能混淆。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 06. API 到底是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "API 是 Application Programming Interface，应用程序编程接口。它不是某个固定软件，也不一定需要联网。它是一份调用约定：一个软件开放什么功能、调用者如何提供参数、可以收到什么结果、错误如何表示。好比银行柜台规定你提交什么材料、办理哪种业务，你不必亲自管理银行内部账目。"
+    },
+    {
+      "_block": "text",
+      "text": "本地 API 例子："
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport math\nresult = math.sqrt(100)\nprint(result)  # 10.0\n```"
+    },
+    {
+      "_block": "text",
+      "text": "math 是模块，sqrt 是它开放的函数接口。Python 在本地执行函数并返回结果，不需要 HTTP 或 API Key。"
+    },
+    {
+      "_block": "text",
+      "text": "网络 API 例子：你的网页没有大模型，于是向服务端某个 HTTPS 地址提交 JSON 数据。服务器解析请求、验证权限、调用模型、组织答案，再通过 HTTP 响应返回。下面是虚构接口的请求和响应格式，并非任何厂商的真实接口。"
+    },
+    {
+      "_block": "text",
+      "text": "```json\n{\"model\":\"example-model\",\"message\":\"什么是人工智能？\"}\n```"
+    },
+    {
+      "_block": "text",
+      "text": "```json\n{\"answer\":\"人工智能是一种让机器完成智能任务的技术。\"}\n```"
+    },
+    {
+      "_block": "text",
+      "text": "Endpoint 是访问地址；Request 是请求；Response 是响应；HTTP 是通信协议；GET 通常获取资源，POST 通常提交数据或发起处理；JSON 是数据交换格式；API Key 是认证凭证（并非每个 API 都需要）；SDK 是封装接口、方便调用的开发工具；Rate Limit 是频率或用量限制；Timeout 是超时；Status Code 是 HTTP 状态码。库是功能的集合，API 是使用这些功能的方式。你既可以调用别人的 API，也可以开发自己的后端接口。"
+    },
+    {
+      "_block": "text",
+      "text": "### 四、PyTorch、TensorFlow 与张量"
+    },
+    {
+      "_block": "text",
+      "text": "#### 07. AI 为什么离不开数学？"
+    },
+    {
+      "_block": "text",
+      "text": "计算机可以把图片表示为数字。例如灰度像素可以用 0 到 255 表示亮度；彩色图片常用三个颜色通道表示。文字通过分词和编码转成数字，声音也可以用数字表示。AI 对文字、声音、图片的处理，最终会涉及大量数学运算。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 08. Tensor 张量是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "张量可以先理解为带形状的数字容器。5 是零维标量，[1,2,3] 是一维向量，[[1,2],[3,4]] 是二维矩阵。一张彩色图可以有高度、宽度、颜色通道三个维度，一批图片再增加批次数量维度。深度学习用张量保存输入、参数、梯度和中间结果。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 09. PyTorch 到底做什么？"
+    },
+    {
+      "_block": "text",
+      "text": "PyTorch 是深度学习框架，提供张量运算、神经网络层、自动求导、优化器、设备管理及模型保存加载等能力。如果没有这些工具，开发者要自己实现大量矩阵计算、梯度计算和硬件加速逻辑。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport torch\nx = torch.tensor([1., 2., 3.])\nprint(x * 2)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "得到 tensor([2.,4.,6.])。这只是最简单的计算，后面还会通过自动求导学习模型参数。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 10. TensorFlow 与 PyTorch 有什么区别？"
+    },
+    {
+      "_block": "text",
+      "text": "TensorFlow 是由 Google 最初开发的另一套机器学习框架，也能进行张量计算、自动求导、训练和部署。Tensor 是张量，Flow 可以理解成数字沿计算步骤流动。例如 x=3，乘以权重2得到6，再加偏置1得到7，这就是一个简单计算过程。TensorFlow 既可以直接执行运算，也能用计算图组织和优化运算。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport tensorflow as tf\nx = tf.constant([1., 2., 3.])\nprint(x * 2)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "数值同样是 [2,4,6]。PyTorch 和 TensorFlow 是同一层级的替代性工具，并不需要先后叠加。Keras 是高级深度学习 API，现代 Keras 可支持多种计算后端。下面演示通过 TensorFlow 的 Keras 接口训练简单模型："
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport tensorflow as tf\nmodel = tf.keras.Sequential([\n    tf.keras.layers.Input(shape=(1,)),\n    tf.keras.layers.Dense(1)\n])\nmodel.compile(optimizer=\"adam\", loss=\"mse\")\nmodel.fit(\n    x=tf.constant([[1.], [2.], [3.]]),\n    y=tf.constant([[2.], [4.], [6.]]),\n    epochs=100\n)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "Sequential 按顺序组织网络层；Dense 是全连接层；compile 配置训练；optimizer 决定更新参数的方法；loss 衡量预测错误；fit 开始训练；epochs 指训练数据被完整处理多少轮。对于本系列，优先学 PyTorch 即可，TensorFlow 按项目需要再学。"
+    },
+    {
+      "_block": "text",
+      "text": "### 五、模型权重、训练与推理"
+    },
+    {
+      "_block": "text",
+      "text": "#### 11. 模型的本质是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "模型是具有计算结构和参数的系统。最简单的例子是 y=wx+b，其中 x 是输入、y 是预测、w 是权重、b 是偏置。苹果每个2元，数量为 x，理想模型 y=2x+0 就能计算价格。权重影响输入对结果的贡献，偏置可以让输出整体发生调整。真实神经网络是大量参数和计算层组合起来的复杂系统。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 12. 权重是怎么学出来的？"
+    },
+    {
+      "_block": "text",
+      "text": "给模型3个苹果和正确价格6元。初始化权重为0.5（暂不考虑偏置），预测 3×0.5=1.5 元，与正确结果相差4.5。训练需要计算误差并调整权重，让预测越来越接近正确值。权重1时预测3元，权重2时预测6元。真实模型的参数通过数学算法自动更新，并不是由人手动填写数十亿个数字。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 13. 训练过程与自动求导"
+    },
+    {
+      "_block": "text",
+      "text": "训练流程：准备训练数据 → Forward Pass 使用当前参数预测 → Loss 衡量错误 → Backpropagation 计算梯度 → Optimizer 根据梯度更新参数 → 重复训练。梯度描述在当前位置改变参数会怎样影响损失，优化器利用这一信息确定更新方向和幅度。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport torch\nw = torch.tensor(0.5, requires_grad=True)\nprediction = 3 * w\nloss = (prediction - 6) ** 2\nloss.backward()\nprint(w.grad)  # tensor(-27.)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "这里损失为 (3w-6)²，其导数是 6(3w-6)。当 w=0.5 时为 -27，说明适当增大权重能减小损失。backward 计算梯度，并不会自动完成优化器的参数更新。训练常使用优化器的 step 方法更新参数，并清理梯度后进入下一轮。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 14. 模型权重文件保存什么？"
+    },
+    {
+      "_block": "text",
+      "text": "训练结束后，需要保存例如 0.82、-0.31、1.27 等大量学到的参数，并按张量名称和形状组织。model.safetensors、pytorch_model.bin、best.pt 都是可能遇到的保存形式；.pt 检查点还可能含训练状态或其他对象，不保证只有权重。工程中常将已学习的偏置、嵌入、归一化参数等统称为权重。权重不是训练文章的普通数据库，但模型可能记住部分训练内容，因此不能说训练数据绝对无法从模型中恢复。加载不可信的 pickle 类模型文件有安全风险，优先使用可信来源及安全的权重格式。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 15. 架构、权重、检查点、配置的区别"
+    },
+    {
+      "_block": "text",
+      "text": "Architecture 是模型计算结构，像房屋设计图；Parameter 是可学习数值；Weight 是其中影响计算的权重；Checkpoint 是某个阶段保存的训练成果；Config 记录层数、维度等配置；Dataset 是教材；Training 是学习和优化参数；Inference 是用现有参数处理实际输入。相同架构可以因训练数据、参数及方法不同得到不同能力的模型。"
+    },
+    {
+      "_block": "text",
+      "text": "### 六、Transformer 的实现原理"
+    },
+    {
+      "_block": "text",
+      "text": "#### 16. Transformer 是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "Transformer 是 2017 年提出的一种神经网络架构，以注意力机制等组件为核心。GPT、BERT、Llama 等采用不同形式的 Transformer。它不是一个固定产品、不是语言、也不是工具库。架构规定数据怎样流动和计算，训练产生的参数决定具体模型的能力。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 17. 为什么能利用上下文？"
+    },
+    {
+      "_block": "text",
+      "text": "“我买了一个苹果，准备吃掉它”和“我买了一部苹果手机，准备充电”中的苹果具有不同含义。模型需要结合上下文处理信息。注意力机制计算 Token 之间的关联分数，并据此组合信息，更新每个 Token 的表示。注意：真实注意力分数并不必然等于人类理解的语义重要程度；自回归模型的因果注意力只能使用当前位置及此前允许看到的 Token，而非偷看未来。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 18. 从文字到模型输出的完整过程"
+    },
+    {
+      "_block": "text",
+      "text": "以 GPT 类文本生成模型为例：原始文本 → Tokenizer 切分及编号 → Embedding 将编号变成向量 → 位置信息 → 注意力汇总上下文 → 前馈网络进一步处理 → 多层 Transformer Block → 输出层计算下一个 Token 的分数 → 解码策略选择 Token → 重复生成 → 分词器将编号解码成文字。不同架构和实现的细节有所不同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 19. Token、Tokenizer 和 Vocabulary"
+    },
+    {
+      "_block": "text",
+      "text": "假设“我喜欢人工智能”被切成“我 / 喜欢 / 人工 / 智能”，编号分别为 103、208、521、617（仅示意）。Token 不一定是一个汉字或完整单词，也可以是单词的部分或字节表示。Vocabulary 是 Token 和编号的对应关系，Tokenizer 是负责编码与解码的工具。Hugging Face 的 tokenizers 库和 SentencePiece 都可帮助实现文本切分，具体分词规则随模型而异，不要随意混用。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 20. Embedding 嵌入向量"
+    },
+    {
+      "_block": "text",
+      "text": "苹果的编号103和香蕉的编号500只是标识，数字大小不代表含义。Embedding 将编号查表转换成一组可计算的向量。教学示意：苹果 [0.90,0.80,-0.20,0.10]，香蕉 [0.85,0.75,-0.10,0.20]，汽车 [-0.30,0.10,0.90,0.80]。训练后的向量能够在一定程度上体现语义和语法关系，单个维度却通常没有固定的人类概念含义。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 21. Position 位置信息"
+    },
+    {
+      "_block": "text",
+      "text": "“狗咬人”和“人咬狗”虽然包含相似 Token，但顺序不同，意思也不同。模型需要利用位置信息。Positional Encoding 是位置编码，Positional Embedding 是位置嵌入，RoPE 是旋转位置编码等实现之一。它们帮助模型区分序列中的顺序或相对位置。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 22. Attention 具体怎么实现？"
+    },
+    {
+      "_block": "text",
+      "text": "Q 是 Query 查询向量，表示当前位置要匹配的信息；K 是 Key 键向量，用于和 Q 计算匹配程度；V 是 Value 值向量，提供被组合的信息。它们不是人工写好的关键词，而是输入向量 X 与三组训练得到的矩阵 W_Q、W_K、W_V 相乘得到：Q=XW_Q，K=XW_K，V=XW_V。"
+    },
+    {
+      "_block": "text",
+      "text": "经典缩放点积注意力：Attention(Q,K,V) = softmax(QKᵀ / √d_k) V。先用 Q 与 K 的点积得到分数，除以键向量维度的平方根以控制数值尺度，根据任务需要施加 mask，再用 Softmax 将可见位置的分数变为总和为1的权重，最后对 V 进行加权求和。"
+    },
+    {
+      "_block": "text",
+      "text": "例如三个来源提供10、6、2，权重为70%、20%、10%，输出为 10×0.7+6×0.2+2×0.1=8.4。真实 Value 是向量，权重由模型计算，不是人工指定。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport torch\nimport math\nQ = torch.tensor([[1.0, 0.0]])\nK = torch.tensor([[1.0, 0.0], [0.0, 1.0]])\nV = torch.tensor([[10.0, 2.0], [4.0, 8.0]])\nscores = Q @ K.T / math.sqrt(2)\nweights = torch.softmax(scores, dim=-1)\noutput = weights @ V\nprint(weights)\nprint(output)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "@ 是矩阵乘法，.T 是转置，dim=-1 表示在最后一个维度归一化。这段代码只展示单次注意力运算，并非完整 Transformer。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 23. 自注意力和多头注意力"
+    },
+    {
+      "_block": "text",
+      "text": "Self-Attention 是同一序列内部的注意力计算。Multi-Head Attention 使用多套投影参数，让模型可以从不同角度提取信息，再把各头输出合并并投影。不同头可能关注不同类型关系，但不能简单宣称每个头都对应一个固定的人类语法任务。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 24. FFN、残差连接、归一化"
+    },
+    {
+      "_block": "text",
+      "text": "注意力负责不同位置之间的信息交换，FFN（前馈神经网络）通常分别对各位置向量进行非线性加工。Residual Connection（残差连接）将原来的信息与新计算结果相加等，帮助深层网络训练；Layer Normalization 调整数值分布，RMSNorm 是另一种常见归一化方式；Activation Function 引入非线性，让模型表达复杂关系。将这些组件组合成 Transformer Block，并叠加许多层。不同模型的层内顺序与具体实现不完全相同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 25. 大模型怎么生成答案？"
+    },
+    {
+      "_block": "text",
+      "text": "输入“今天的天气非常”，模型对词表中的下一个 Token 计算分数（logits），再形成概率分布。假设“好”55%、“热”25%、“冷”15%、“糟”4%、“书”1%，生成策略可能选择“好”。下一次输入变成“今天的天气非常好”，再次预测，直到结束标记或长度限制。这叫自回归生成。Temperature 调节分布的集中程度，Top-k 限制候选数量，Top-p 限制累计概率范围；使用采样时，同一问题可能生成不同答案。示例概率不是实际模型测量。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 26. Transformer 的三种主要架构"
+    },
+    {
+      "_block": "text",
+      "text": "Encoder-only（例如 BERT）擅长综合输入上下文，常用于理解和分类；Decoder-only（例如 GPT、Llama）常用于自回归文本生成；Encoder-Decoder（例如 T5、BART）先编码输入再生成输出，常用于翻译和摘要。这只是典型用途，并非严格限制。以上模型原理是第0章的提前扩展。"
+    },
+    {
+      "_block": "text",
+      "text": "### 七、Transformers 工具库"
+    },
+    {
+      "_block": "text",
+      "text": "#### 27. Transformer 与 Transformers 的区别"
+    },
+    {
+      "_block": "text",
+      "text": "Transformer 是设计神经网络的架构；GPT、BERT 等是采用相关架构的模型；Transformers 是 Hugging Face 的 Python 工具库；PyTorch 负责底层张量计算；Hugging Face Hub 用来获取和共享资源。安装 transformers 主要安装模型实现代码和工具接口，不会把平台上所有模型权重自动下载到电脑中。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 28. Transformers 为什么重要？"
+    },
+    {
+      "_block": "text",
+      "text": "如果从零使用每种模型，需要自行处理结构、配置、权重文件、分词器、输入张量、输出和生成算法。Transformers 将通用流程封装为统一接口。AutoTokenizer 根据配置选择分词器；AutoModel 加载模型主体；AutoModelForCausalLM 加载自回归语言模型；AutoModelForSequenceClassification 面向序列分类；AutoConfig 读取配置；Trainer 组织训练和评估；pipeline 封装常见任务。Auto 不是自动发明新模型，而是根据模型配置选择实现。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 29. Pipeline 背后做了什么？"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nclassifier = pipeline(\n    \"sentiment-analysis\",\n    model=\"distilbert/distilbert-base-uncased-finetuned-sst-2-english\"\n)\nprint(classifier(\"I love artificial intelligence.\"))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "第一步确定任务类型，第二步获取模型配置，第三步获取权重和分词器（首次可能联网下载），第四步将文字编码成模型所需张量，第五步执行前向计算，第六步把数字输出转成情感类别和分数，第七步返回结果。它并非通过一个接口凭空创造智能，而是组织已经实现的模型及计算。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 30. 使用 Transformers 一定要联网吗？"
+    },
+    {
+      "_block": "text",
+      "text": "不一定。第一次使用时若本地没有资源，通常需要下载模型、配置和分词器，并缓存到硬盘。之后如果必要文件和依赖都已准备好，可离线运行，例如指定本地模型目录并使用 local_files_only=True（具体接口以模型加载方式为准）。本地模型在自己的机器计算，Colab 模型在远程环境计算，远程 API 则向服务提供方发送请求，三者不同。"
+    },
+    {
+      "_block": "text",
+      "text": "### 八、依赖管理与冲突解决"
+    },
+    {
+      "_block": "text",
+      "text": "#### 31. Dependency 依赖是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "某个软件需要其他组件才能实现功能，这些组件就是依赖。AI 应用依赖 Transformers，而 Transformers 的功能可能涉及 Tokenizers、Hugging Face Hub、PyTorch 等工具。直接依赖是项目直接使用的库；间接依赖是这些库继续需要的东西；可选依赖只在某些功能使用时需要。必装和可选的具体范围随版本及功能变化。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 32. 为什么不把所有需要的东西整合在一起？"
+    },
+    {
+      "_block": "text",
+      "text": "假设100个 AI 应用都需要矩阵乘法，如果各自重新实现，就要重复编写100份代码、分别修复错误。共享计算库只需要专业团队集中维护，应用作者专注于具体业务。模块化减少重复、降低维护成本、允许替换组件，也让不同用户按需安装 CPU、GPU、分词或训练相关功能。修复依赖后，使用方仍需更新版本。"
+    },
+    {
+      "_block": "text",
+      "text": "当然能把依赖整合交付：Docker 镜像、独立安装包、预配置云环境都能提前把依赖配好。但依赖关系没有消失，只是把安装工作提前做完。现代工程通常开发时模块化，交付时自动化和整体化。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 33. pip 怎么管理依赖？"
+    },
+    {
+      "_block": "text",
+      "text": "pip 是安装管理 Python 软件包的工具，PyPI 是默认常用的索引仓库。pip install transformers 会查找候选版本，读取软件包的依赖声明，尝试解析兼容版本，再下载并安装。开发者通常在 pyproject.toml 等配置中声明依赖。transformers[sentencepiece] 的方括号表示安装特定额外依赖（Extras），并非安装全部可选功能，也不能假定包含 PyTorch。"
+    },
+    {
+      "_block": "text",
+      "text": "https://pypi.org/"
+    },
+    {
+      "_block": "text",
+      "text": "#### 34. 依赖冲突为什么出现？"
+    },
+    {
+      "_block": "text",
+      "text": "假设软件 A 要求 C 的版本至少1.0但低于2.0，软件 B 要求 C 至少2.0但低于3.0。两个范围没有交集。普通 Python 环境不能用通常的 import 方式让同一个包的两个版本同时满足这两个要求，所以可能报 ResolutionImpossible。不是 pip 不愿意安装，而是没有可行版本。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 35. pip 能自动解决吗？"
+    },
+    {
+      "_block": "text",
+      "text": "如果 A 支持 C 的1.x或2.x，B 支持2.x或3.x，选择共同支持的2.x就可能解决。pip 的解析器会尝试候选版本，失败时可能回溯。但如果不存在兼容版本，就无法凭空解决。单独追加安装也可能破坏已经装好的其他依赖，所以要整体检查环境。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 36. 实际发生冲突怎么处理？"
+    },
+    {
+      "_block": "text",
+      "text": "第一，确认 Python 的真实路径。第二，检查安装版本。第三，使用 pip check 查找已声明的依赖问题。第四，读报错，找出冲突的包以及双方版本范围。第五，查看官方兼容性说明，在测试环境中选择可共同满足要求的版本，最好将有关的直接依赖放在同一安装命令里一起解析。第六，如果属于不同项目，分到独立环境；如果同一个进程必须同时使用互不兼容的包，则寻找兼容版本、替换组件、修改代码，或拆成独立服务通过 API 通信。第七，重新运行 pip check 和项目测试。"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\npython -c \"import sys; print(sys.executable)\"\npython -m pip list\npython -m pip show transformers\npython -m pip check\n```"
+    },
+    {
+      "_block": "text",
+      "text": "No broken requirements found 表示没有检测到已声明的依赖冲突，不代表程序一定没有运行问题。版本约束 package==1.5 表示固定版本；package>=1.5 表示最低版本；package<2.0 表示低于2.0；package>=1.5,<2.0 表示一个范围。不要把所有包一股脑升级到最新版，也不要通过强制忽略依赖错误来假装解决问题。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 37. 如何预防冲突？"
+    },
+    {
+      "_block": "text",
+      "text": "用独立环境管理项目。requirements.txt 记录安装要求，pip freeze 可以记录当前环境安装的全部包及版本，但可能包括无关依赖，且跨系统不保证完全复现。pyproject.toml 可声明项目元数据和直接依赖，锁定文件保存解析后的具体版本，uv 等工具可以帮助管理和复现。"
+    },
+    {
+      "_block": "text",
+      "text": "```text\ntorch\ntransformers\nsentencepiece\n```"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\npython -m pip install -r requirements.txt\npython -m pip freeze > requirements.txt\n```"
+    },
+    {
+      "_block": "text",
+      "text": "第一条按清单安装；第二条将当前安装清单写入文件（会覆盖同名文件）。实际项目可区分精简的直接依赖和锁定后的完整依赖。"
+    },
+    {
+      "_block": "text",
+      "text": "### 九、虚拟环境与切换"
+    },
+    {
+      "_block": "text",
+      "text": "#### 38. 虚拟环境本质是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "在同一台电脑上，为 YOLO 项目、LLM 项目和后端项目分别准备 py311、llm、backend 环境。每个环境拥有自己的解释器选择、第三方库及相关配置，彼此减少版本干扰。它不是虚拟机，也不是新装一套操作系统。venv 环境常有 Scripts 或 bin、site-packages 和 pyvenv.cfg 等文件。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 39. 激活环境时发生什么？"
+    },
+    {
+      "_block": "text",
+      "text": "执行 conda activate llm 后，Conda 修改当前 Shell 的 PATH 等设置，使 llm 环境的 python.exe 优先被找到。以后同一终端执行 python 或 python -m pip 就通常使用该环境。激活是选择工具箱，不会重新安装软件，也不会让已启动的其他 Python 进程突然改变解释器。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 40. Conda、Anaconda、base"
+    },
+    {
+      "_block": "text",
+      "text": "Anaconda 是科学计算软件发行版；Conda 是管理环境和软件包的工具，还可管理部分非 Python 依赖；base 是基础环境。建议每个项目使用自己的命名环境，不要把所有项目的包塞进 base。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 41. 创建、查看、切换 Conda 环境"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\nconda create -n llm python=3.11 -y\nconda env list\nconda activate llm\nconda activate py311\nconda activate base\nconda deactivate\n```"
+    },
+    {
+      "_block": "text",
+      "text": "-n 指环境名称，python=3.11 指版本，-y 自动确认。想学习 LLM 就激活 llm，想切回 YOLO 就激活 py311，直接激活目标即可，通常不必先手动退出。conda deactivate 退出当前激活状态或恢复之前的环境，不会删除软件。环境名以电脑实际存在的为准。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 42. 能同时使用两个环境吗？"
+    },
+    {
+      "_block": "text",
+      "text": "打开两个终端。A 中 conda activate llm 后运行 python ai.py；B 中 conda activate py311 后运行 python detect.py。两个独立进程可以使用各自的环境。同时在一个进程里普通 import 两个版本的同名包则不是这样解决的。不激活也可用 conda run -n llm python ai.py 指定环境运行命令。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 43. VS Code 怎样切换解释器？"
+    },
+    {
+      "_block": "text",
+      "text": "打开项目目录，按 Ctrl+Shift+P，搜索 Python: Select Interpreter，选择 llm 或 py311。然后新建终端，用 python -c \"import sys; print(sys.executable)\" 核对真实路径。旧终端可能仍保留之前的激活状态，编辑器选择的解释器与当前终端环境不是永远同步的。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 44. venv 与 Conda"
+    },
+    {
+      "_block": "text",
+      "text": "venv 是 Python 内置的环境创建工具，适合常见 Python 项目；Conda 更方便管理不同 Python 版本和部分非 Python 依赖。Docker 隔离和打包应用的用户空间运行环境，虚拟机提供更完整的虚拟计算机与系统隔离。使用 Conda 的读者不必为了本课程再创建一套 venv。"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\npython -m venv .venv\n```"
+    },
+    {
+      "_block": "text",
+      "text": "Windows CMD 激活：.venv\\Scripts\\activate.bat；PowerShell：.\\.venv\\Scripts\\Activate.ps1；Linux/macOS：source .venv/bin/activate。退出使用 deactivate。官方示例可能使用 .env 作为目录名称，.venv 可避免与环境变量文件 .env 混淆。Linux 的 mkdir 创建目录，cd 切换目录，~ 表示主目录，ls -a 查看包含隐藏项的目录。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十、Jupyter、Notebook、Kernel、Runtime"
+    },
+    {
+      "_block": "text",
+      "text": "#### 45. 为什么有 VS Code 还需要 Jupyter？"
+    },
+    {
+      "_block": "text",
+      "text": "训练模型往往要先读取数据、观察样本、修改处理方式、加载模型、训练并评估。如果每次都从头运行完整脚本，会浪费很多时间。Jupyter 是一套交互式计算工具生态，可以分块执行代码、保留计算状态、展示图表并记录实验过程。它支持多种语言，通过不同 Kernel 来执行。VS Code 安装相关扩展也能使用 Notebook。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 46. Jupyter 家族的关系"
+    },
+    {
+      "_block": "text",
+      "text": "Jupyter 是整个交互计算生态；Jupyter Notebook 是经典的 Notebook 编辑运行界面；JupyterLab 是更完整的文件、终端和 Notebook 开发界面；IPython 是增强型 Python 交互环境；IPykernel 是 Python 的 Jupyter 内核实现；.ipynb 是 Notebook 文件格式；Google Colab 是云端 Notebook 服务。界面负责展示和传输代码，内核执行代码。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 47. .py 和 .ipynb 到底有什么区别？"
+    },
+    {
+      "_block": "text",
+      "text": ".py 是普通 Python 源代码文本文件，通常由解释器从头执行；.ipynb 是 JSON 结构的文档，包含代码单元、Markdown 文字、元数据、输出和图表，可以单独运行某个单元格，并共享内核中的变量。Notebook 保存的代码仍可使用 Python 语法，却不能简单把 JSON 文件交给 python 文件名.ipynb 当普通脚本执行。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\n# main.py\na = 10\nb = 20\nprint(a + b)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "Notebook 可以先执行单元格1（a=10），再执行单元格2（b=20；print(a+b)），得到30。其文件内部简化示例："
+    },
+    {
+      "_block": "text",
+      "text": "```json\n{\"cells\":[{\"cell_type\":\"code\",\"source\":[\"print('Hello')\"],\"outputs\":[]}]}\n```"
+    },
+    {
+      "_block": "text",
+      "text": "真实 Notebook 还有其他字段。普通 .py 适合后端服务、自动化、测试和部署，Git 比较容易阅读代码变更；.ipynb 适合实验、数据分析和学习，保存结果方便，但 JSON 和输出可能使版本比较更复杂。实验稳定后可把代码整理进 .py，两者没有高低之分。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 48. Cell 单元格"
+    },
+    {
+      "_block": "text",
+      "text": "Cell 是 Notebook 的独立内容块。Code Cell 存放要执行的代码；Markdown Cell 存放标题、解释、公式、图片等，由界面负责展示。写下代码不代表运行过。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 49. Kernel 内核到底是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "Kernel 是实际执行代码的持续运行进程。Notebook 界面向它发送每个代码单元，内核执行代码并返回结果，同时把变量、已导入模块和已加载模型留在当前进程内存中。"
+    },
+    {
+      "_block": "text",
+      "text": "尝试三个单元格：第1格 a=10；第2格 print(a)；第3格 a=20。新内核先运行第2格会报 NameError，因为变量还不存在。运行1再运行2得到10，运行3再运行2得到20。页面上1、2、3的排列顺序不等于执行顺序。Restart Kernel 后变量消失，需要重新运行定义代码。这是 Notebook 中常见的隐形状态问题，正式提交实验前最好重启内核并按顺序运行所有单元格。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 50. Runtime 和 Kernel 的区别"
+    },
+    {
+      "_block": "text",
+      "text": "在 Colab 场景中，Runtime 通常指分配给你运行代码的整体环境，包括操作系统、CPU/GPU、内存、临时磁盘、软件包与进程。Kernel 是在这个环境中实际执行 Notebook 代码的进程。切换 GPU Runtime 可能重新分配环境和内核，之前的内存状态需要重新建立。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 51. 为什么保存 Notebook 后变量还是消失？"
+    },
+    {
+      "_block": "text",
+      "text": ".ipynb 文件存的是代码、笔记和可保存的输出，Kernel 内存保存的是活着的 Python 变量和模型对象，两者不同。保存时页面上可能留下10这个旧输出；重启内核后，a 变量仍已消失。模型需要从持久文件重新加载，临时文件是否保留则取决于运行环境，不是保存 Notebook 自动决定的。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 52. !pip、%pip、pip 有什么区别？"
+    },
+    {
+      "_block": "text",
+      "text": "pip install 不是普通 Python 语句，而是 Shell 安装命令。在终端使用 python -m pip install transformers，表示由当前 Python 执行 pip 模块。Notebook 中 IPython 的 !pip 表示把命令交给系统命令执行机制；Shell 找到的 pip 有时属于另一个环境。%pip 是 IPython 魔法命令，通常通过当前内核对应的 Python 安装库，因此更适合 Notebook。"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\npython -m pip install transformers\n```"
+    },
+    {
+      "_block": "text",
+      "text": "```python\n# 在 Notebook 代码单元格执行，不要直接放进 .py\n%pip install transformers\n```"
+    },
+    {
+      "_block": "text",
+      "text": "普通 .py 中应 import 已装好的库，不直接写 !pip、%pip 或 pip install。安装或更新后如果旧版本已经被导入，可能需要重启内核。课程原文使用 !pip 也是常见写法。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 53. 如何切换 Jupyter 内核？"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\nconda activate llm\npython -m pip install ipykernel\npython -m ipykernel install --user --name llm --display-name \"Python (llm)\"\n```"
+    },
+    {
+      "_block": "text",
+      "text": "--user 为当前用户注册内核，--name 指内部名称，--display-name 是界面显示名称。在 VS Code 打开 .ipynb，右上角 Select Kernel 选择 Python (llm)，在代码单元中执行 import sys 和 print(sys.executable) 核实路径。切换回 py311 就选相应内核，如未显示可同样注册。只在终端激活环境，不会自动切换已经运行的 Notebook 内核。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十一、Google Colab 与云端计算"
+    },
+    {
+      "_block": "text",
+      "text": "#### 54. Google Colab 是什么？"
+    },
+    {
+      "_block": "text",
+      "text": "Colab 是通过浏览器编辑和运行 Notebook 的云端服务。你输入代码，远程计算机执行并把结果返回浏览器，不一定使用自己电脑的 CPU/GPU。免费计算资源、GPU 类型及运行时间有限，不能假设永久免费无限制。在运行时设置中可选择实际可用的加速器。"
+    },
+    {
+      "_block": "text",
+      "text": "https://colab.research.google.com/"
+    },
+    {
+      "_block": "text",
+      "text": "新建 Notebook，使用 %pip install \"transformers[sentencepiece]\" 安装，再执行 import transformers 和 print(transformers.__version__)。检查 torch.cuda.is_available() 是否检测到 CUDA；False 不一定是安装错误，CPU 也能运行基础实验。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 55. Colab 的文件保存在哪里？"
+    },
+    {
+      "_block": "text",
+      "text": "Notebook 文档保存代码、笔记和部分输出；远程临时硬盘存放下载的模型、数据、安装的软件；Google Drive 或自己的电脑可保存需要长期保留的文件。远程运行环境回收后，临时文件和内存状态可能消失。保存 Notebook 并不等于保存整个运行环境。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十二、CPU、GPU、CUDA、内存和显存"
+    },
+    {
+      "_block": "text",
+      "text": "#### 56. CPU、GPU、TPU 区别"
+    },
+    {
+      "_block": "text",
+      "text": "CPU 擅长复杂、通用的程序逻辑；GPU 有大量并行计算单元，擅长规模较大的相似矩阵运算；TPU 是针对机器学习计算设计的专用加速器。实际速度取决于算法、数据、硬件和软件实现。Transformer 内部大量矩阵乘法，通常能够利用 GPU 或其他加速器提高效率。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 57. CUDA 为什么存在？"
+    },
+    {
+      "_block": "text",
+      "text": "CUDA 是 NVIDIA 的并行计算平台和编程体系。PyTorch 组织计算，CUDA 相关接口和库帮助调用 GPU，驱动让操作系统与硬件配合，GPU 真正计算。CUDA Toolkit 是开发工具包；cuDNN 是优化部分深度学习运算的库。安装已编译的 CUDA 版 PyTorch 通常不必单独安装完整 Toolkit，但需要兼容显卡驱动等运行条件。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 58. RAM、VRAM、硬盘"
+    },
+    {
+      "_block": "text",
+      "text": "硬盘长期保存模型和代码，RAM 是运行程序的工作空间，独立 GPU 通常有自己的 VRAM 显存。模型文件先存在磁盘上，运行时所需数据被加载到内存或显存，再由计算设备处理。大型模型可能使用分片、内存映射、卸载等方式，不一定一次复制所有数据。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 59. 大模型为什么占用这么多空间？"
+    },
+    {
+      "_block": "text",
+      "text": "FP32 每个数值4字节；FP16和BF16为2字节；INT8为1字节；INT4理论上0.5字节。70亿参数仅权重的理论大小分别约为28GB、14GB、7GB、3.5GB（十进制GB）。实际还需要缓存、中间结果、量化元数据和其他空间，训练通常占用更多。量化利用较低位数等方法表示权重，可减少资源需求，但可能影响精度，速度取决于软硬件。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十三、Hugging Face 模型、数据集与应用"
+    },
+    {
+      "_block": "text",
+      "text": "#### 60. Hugging Face 是什么平台？"
+    },
+    {
+      "_block": "text",
+      "text": "它既提供 Models、Datasets、Spaces 等共享资源的平台，也提供 Transformers 等开发工具。可以理解为 AI 领域的资源仓库与工具生态，但不是只有代码的网站。"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/"
+    },
+    {
+      "_block": "text",
+      "text": "#### 61. Models 模型仓库"
+    },
+    {
+      "_block": "text",
+      "text": "模型仓库中已有公司、研究机构和个人发布的模型，你可以在许可证和访问权限允许时使用，也可上传自己的模型。config.json 记录模型结构配置；model.safetensors 存参数；tokenizer.json 和 tokenizer_config.json 保存分词相关信息；generation_config.json 保存部分生成设置；README.md 或 Model Card 介绍用途、限制、用法和许可证。实际文件以具体模型为准。"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/models"
+    },
+    {
+      "_block": "text",
+      "text": "#### 62. Datasets 里是自己的数据还是别人的？"
+    },
+    {
+      "_block": "text",
+      "text": "两种都有。平台已经保存其他机构、企业和个人发布的公共或受限数据集。你可以搜索、预览、在符合许可证与权限时下载使用，也可以创建自己的公开或私有数据集仓库上传数据。上传不是训练的必要条件，本地数据也可以直接训练模型。"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/datasets"
+    },
+    {
+      "_block": "text",
+      "text": "#### 63. 数据集长什么样？"
+    },
+    {
+      "_block": "text",
+      "text": "例如垃圾邮件分类数据集包含 text 和 label 两个字段，“明天下午开会”标注正常，“点击领取虚假大奖”标注垃圾邮件。图片、音频、视频、问答、表格也可以构成数据集。并非所有训练数据需要人工标签，大语言模型预训练可从文本本身构造学习目标。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 64. 如何加载公开数据集？"
+    },
+    {
+      "_block": "text",
+      "text": "安装 datasets 库后，可以加载公开的英文影评情感分类数据集 IMDB。"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\npython -m pip install datasets\n```"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom datasets import load_dataset\ndataset = load_dataset(\"stanfordnlp/imdb\")\nprint(dataset)\nprint(dataset[\"train\"][0])\n```"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/datasets/stanfordnlp/imdb"
+    },
+    {
+      "_block": "text",
+      "text": "首次加载通常会下载数据或相关文件并处理。之后可以筛选、转换并提供给训练程序。部分数据集支持 streaming=True 流式读取，不必等待整个数据集下载完成。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 65. 如何存放和使用自己的数据集？"
+    },
+    {
+      "_block": "text",
+      "text": "可以保存在电脑上，也可以创建 Hugging Face Dataset Repository，选择公开或私有后上传自己有合法使用权的数据。课堂照片等可能含他人隐私，不应未经授权发布。下面示例读取本地 CSV，而不是上传文件。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom datasets import load_dataset\ndataset = load_dataset(\"csv\", data_files=\"my_data.csv\")\nprint(dataset)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 66. Train、Validation、Test 为什么分开？"
+    },
+    {
+      "_block": "text",
+      "text": "训练集像平时练习题，用来更新模型参数；验证集像模拟测试，用于比较方案、选择超参数；测试集像最终考试，应该尽可能独立地评估泛化能力。80%、10%、10%是示例比例而非固定要求。如果拿训练题反复当最终考试，结果不能可靠说明模型对新数据的能力。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 67. Spaces 和 Gradio"
+    },
+    {
+      "_block": "text",
+      "text": "Spaces 可以托管和展示 AI 应用，例如让用户上传照片后返回识别结果。Gradio 是快速制作 AI 操作界面的 Python 库。Gradio 帮你制作界面，Spaces 帮你托管展示，但二者都不是模型本身。"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/spaces"
+    },
+    {
+      "_block": "text",
+      "text": "#### 68. Hugging Face 核心开发库"
+    },
+    {
+      "_block": "text",
+      "text": "Transformers：使用和开发模型；Datasets：读取处理共享数据；Tokenizers：文本切分和编码；Accelerate：简化多设备及分布式训练相关操作；huggingface_hub：程序化访问平台；PEFT：参数高效微调；TRL：语言模型后训练等工具；Gradio：创建应用界面；Safetensors：张量存储格式及相关工具。先掌握 PyTorch、Transformers 和基本的数据集操作，其他库后续按任务使用。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 69. Access Token 与文本 Token"
+    },
+    {
+      "_block": "text",
+      "text": "文本 Token 是模型处理语言的单位，Access Token 是平台访问凭证，API Key 也常用于服务认证。公开模型下载不一定需要账号令牌，受限资源和上传操作通常需要权限。令牌属于敏感信息，应通过安全凭证管理功能或环境变量使用，不要写进公开代码和博客。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十四、完整实战：从零配置 LLM 环境"
+    },
+    {
+      "_block": "text",
+      "text": "#### 70. 创建环境并安装基础工具"
+    },
+    {
+      "_block": "text",
+      "text": "下面以 Windows、Anaconda、VS Code 为例。打开 Anaconda Prompt，新建独立的 llm 环境，不修改已有项目的环境。"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\nconda create -n llm python=3.11 -y\nconda activate llm\npython --version\npython -m pip install --upgrade pip\npython -m pip install \"transformers[sentencepiece]\" torch datasets ipykernel\n```"
+    },
+    {
+      "_block": "text",
+      "text": "Python 3.11 是本示例选择，并非所有模型都要求这一版本。需要 GPU 时按设备、驱动和官方安装指南选择 PyTorch 构建。"
+    },
+    {
+      "_block": "text",
+      "text": "https://pytorch.org/get-started/locally/"
+    },
+    {
+      "_block": "text",
+      "text": "#### 71. 检查当前解释器与依赖"
+    },
+    {
+      "_block": "text",
+      "text": "```bash\nconda env list\nwhere.exe python\npython -c \"import sys; print(sys.executable)\"\npython -m pip list\npython -m pip check\n```"
+    },
+    {
+      "_block": "text",
+      "text": "确认环境无误，再在 VS Code 选择 llm 的 Python 解释器。如果是 Notebook 还需选择正确 Kernel。pip check 通过之后仍应实际运行程序。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 72. 环境基础计算测试"
+    },
+    {
+      "_block": "text",
+      "text": "创建 environment_test.py，保存以下代码，然后终端执行 python environment_test.py。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport sys\nimport torch\nimport transformers\nimport datasets\nimport sentencepiece\nprint(\"Python路径:\", sys.executable)\nprint(\"Python版本:\", sys.version)\nprint(\"PyTorch版本:\", torch.__version__)\nprint(\"Transformers版本:\", transformers.__version__)\nprint(\"Datasets版本:\", datasets.__version__)\nprint(\"SentencePiece版本:\", sentencepiece.__version__)\nprint(\"CUDA是否可用:\", torch.cuda.is_available())\nif torch.cuda.is_available():\n    print(\"GPU名称:\", torch.cuda.get_device_name(0))\nelse:\n    print(\"当前使用CPU\")\na = torch.tensor([1, 2, 3])\nb = torch.tensor([4, 5, 6])\nresult = a + b\nprint(\"计算结果:\", result)\nassert torch.equal(result, torch.tensor([5, 7, 9]))\nprint(\"基础计算测试通过\")\n```"
+    },
+    {
+      "_block": "text",
+      "text": "若 CUDA 不可用，可能是无 NVIDIA GPU、安装了 CPU 构建、驱动不兼容或没有分配设备。torch.version.cuda 返回 None 通常意味着未针对 CUDA 构建；nvidia-smi 可检查驱动识别情况，它报告的 CUDA 版本不一定等于 PyTorch 实际使用的运行时版本。False 本身并不妨碍 CPU 学习。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 73. 运行一次真实模型推理"
+    },
+    {
+      "_block": "text",
+      "text": "新建 model_test.py。首次运行通常需要联网、足够的磁盘空间及正常的模型下载权限。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nclassifier = pipeline(\n    \"sentiment-analysis\",\n    model=\"distilbert/distilbert-base-uncased-finetuned-sst-2-english\"\n)\ntexts = [\n    \"I love artificial intelligence.\",\n    \"I hate waiting for hours.\"\n]\nresults = classifier(texts)\nfor text, result in zip(texts, results):\n    print(\"原始文字:\", text)\n    print(\"预测类别:\", result[\"label\"])\n    print(\"模型分数:\", result[\"score\"])\n```"
+    },
+    {
+      "_block": "text",
+      "text": "终端执行 python model_test.py。预期分别得到正面和负面分类，准确结果以实际运行情况为准。这项测试将安装库、导入库、获取模型、加载参数、编码文字、前向计算和返回结果串在一起。本示例未在读者电脑上执行，不保证具体硬件和依赖版本的兼容性。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十五、常见错误与核心概念速查"
+    },
+    {
+      "_block": "text",
+      "text": "#### 常见错误及排查方向"
+    },
+    {
+      "_block": "text",
+      "text": "ModuleNotFoundError：找不到模块，检查解释器和安装位置。ImportError：无法导入，检查兼容性或动态库。SyntaxError：语法错误，检查代码。NameError：变量不存在，检查定义及 Notebook 执行顺序。FileNotFoundError：检查当前目录和文件路径。PermissionError：检查文件权限。ConnectionError、TimeoutError：检查网络或服务状态。CUDA out of memory：模型与数据规模可能超出显存。ResolutionImpossible：依赖要求没有可行解。No matching distribution：检查系统、Python版本、软件索引和安装包支持情况。DLL load failed：检查底层动态库、驱动和系统依赖。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 核心概念词典"
+    },
+    {
+      "_block": "text",
+      "text": "开发工具：Environment 开发环境；Python 编程语言；Interpreter 解释器；Bytecode 字节码；VS Code 编辑器；Terminal 终端；Shell 命令解释程序；CLI 命令行界面；PATH 程序搜索路径；sys.path 模块搜索路径；PYTHONPATH 影响模块搜索的环境变量；Module 模块；Package 包；Library 库；Framework 框架；import 导入。"
+    },
+    {
+      "_block": "text",
+      "text": "接口：API 编程接口；SDK 开发工具包；Endpoint 接口地址；Request 请求；Response 响应；JSON 数据交换格式；HTTP 网络协议；GET 获取资源；POST 提交数据；API Key 认证凭证；Rate Limit 用量限制；Timeout 超时；Status Code 状态码。"
+    },
+    {
+      "_block": "text",
+      "text": "模型基础：Tensor 张量；PyTorch 深度学习框架；TensorFlow 机器学习框架；Keras 高级接口；Model 模型；Architecture 计算架构；Parameter 参数；Weight 权重；Bias 偏置；Checkpoint 检查点；Config 配置；Training 训练；Inference 推理；Forward Pass 前向计算；Loss 损失；Gradient 梯度；Backpropagation 反向传播；Optimizer 优化器；Epoch 训练轮次。"
+    },
+    {
+      "_block": "text",
+      "text": "语言模型：Transformer 神经网络架构；Transformers 模型工具库；Token 文本处理单位；Tokenizer 分词器；Vocabulary 词表；Embedding 向量表示；Position Encoding 位置编码；RoPE 旋转位置编码；Attention 注意力；Query 查询向量；Key 匹配向量；Value 信息向量；Softmax 归一化；Self-Attention 自注意力；Multi-Head Attention 多头注意力；FFN 前馈网络；Residual Connection 残差连接；Normalization 归一化；Activation Function 激活函数；Encoder 编码器；Decoder 解码器；Autoregressive 自回归；Pipeline 流水线。"
+    },
+    {
+      "_block": "text",
+      "text": "依赖与环境：Dependency 依赖；Dependency Resolution 依赖解析；Dependency Conflict 依赖冲突；pip 包管理器；PyPI 软件包索引；Extras 额外依赖；Version 版本；Compatibility 兼容性；requirements.txt 依赖清单；pyproject.toml 项目配置；Lockfile 锁定文件；Virtual Environment 虚拟环境；venv 环境创建工具；Conda 环境与包管理器；Anaconda 科学计算发行版；base 基础环境；activate 激活；deactivate 退出；site-packages 软件包目录；Docker 容器工具。"
+    },
+    {
+      "_block": "text",
+      "text": "实验工具：Jupyter 交互式计算生态；Jupyter Notebook 交互文档；JupyterLab 完整交互工作台；IPython 增强型交互环境；IPykernel Python 内核实现；.py Python源文件；.ipynb Notebook文档；Cell 单元格；Kernel 执行进程；Runtime 运行环境；!pip Shell安装写法；%pip 当前内核安装命令；Colab 云端Notebook。"
+    },
+    {
+      "_block": "text",
+      "text": "硬件：CPU 通用处理器；GPU 并行计算处理器；TPU 机器学习加速器；CUDA 并行计算平台；cuDNN 深度学习计算优化库；Driver 驱动；RAM 内存；VRAM 显存；SSD 固态硬盘；FP32、FP16、BF16 浮点表示；INT8、INT4 低位整数表示；Quantization 量化。"
+    },
+    {
+      "_block": "text",
+      "text": "平台：Hugging Face Hub AI资源共享平台；Model Card 模型说明；Dataset 数据集合；Datasets 数据处理工具；Train Set 训练集；Validation Set 验证集；Test Set 测试集；Streaming 流式读取；Spaces 应用托管；Gradio 界面工具；Accelerate 设备与训练辅助工具；PEFT 参数高效微调；TRL 后训练工具；Safetensors 张量保存格式；Access Token 访问凭证。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十六、学习验收"
+    },
+    {
+      "_block": "text",
+      "text": "#### 第0章掌握标准"
+    },
+    {
+      "_block": "text",
+      "text": "能够解释 PATH 如何找 Python；区分本地 API、网络 API、SDK 与库；理解 PyTorch、TensorFlow、Keras；理解模型权重及训练过程；理解 Transformer 注意力及 Transformers 封装；解释依赖存在的原因；定位冲突；创建切换 Conda 环境；选择 VS Code 解释器及 Notebook 内核；区分 .py 和 .ipynb；理解 !pip、%pip、Kernel、Runtime；理解 Colab 与硬件资源；从 Hugging Face 获取模型和数据；读取自己的数据集；独立完成一次推理测试。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 把全部知识串成一条线"
+    },
+    {
+      "_block": "text",
+      "text": "我们使用 VS Code 编写 Python 代码，Shell 通过 PATH 等规则找到解释器，使用 Conda 隔离环境、pip 安装库及依赖，通过 Transformers 加载 Hugging Face 模型和权重，Tokenizer 编码文本，PyTorch 等计算框架借助 CPU 或 GPU 实现模型内部的数学运算，最后得到输出。实验时可用 Jupyter 分块运行，或用 Colab 提供的远程资源。理解整条逻辑链，比死记硬背专业词汇更重要。"
+    },
+    {
+      "_block": "text",
+      "text": "第0章到此结束。后续课程将在同一篇系列笔记中继续追加，并按照章节与子目录组织。"
+    }
+  ],
+  "published": true,
+  "cover": ""
+}
