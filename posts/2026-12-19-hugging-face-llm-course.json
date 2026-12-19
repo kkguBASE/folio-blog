@@ -996,6 +996,970 @@
     {
       "_block": "text",
       "text": "第0章到此结束。后续课程将在同一篇系列笔记中继续追加，并按照章节与子目录组织。"
+    },
+    {
+      "_block": "text",
+      "text": "## 第1章：Transformer 模型——从底层原理到实际应用（系列第2章）"
+    },
+    {
+      "_block": "text",
+      "text": "本章从官方第一章的 NLP、Transformer 任务、模型架构、训练、推理及局限出发，补充实际开发需要的技术知识。第0章已介绍环境配置和基础概念，这里重点深入原理与实际应用。所有示例分数及简化数值均为教学示意。"
+    },
+    {
+      "_block": "text",
+      "text": "官方课程原文："
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/1"
+    },
+    {
+      "_block": "text",
+      "text": "### 一、认识自然语言处理与大语言模型"
+    },
+    {
+      "_block": "text",
+      "text": "#### 01. NLP：自然语言处理"
+    },
+    {
+      "_block": "text",
+      "text": "自然语言是人们日常使用的中文、英语等语言。NLP 研究如何让计算机处理、分析、理解和生成这些语言。计算机不能直接理解字符串，通常需要先切分为 Token、变成向量，再经过模型计算得到文字或标签。比如“苹果很好吃”和“苹果发布了新产品”中的苹果含义不同，需要利用上下文识别歧义、指代、语法和讽刺。应用包括搜索、客服、翻译、舆情分析、文档抽取；小型专用模型仍有速度和成本优势。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 02. LLM：大语言模型"
+    },
+    {
+      "_block": "text",
+      "text": "语言模型学习语言元素出现的规律。生成式模型根据上下文预测下一个 Token，再把选中的 Token 加入上下文不断重复。例如“我去图书馆借了一本……”可能得到书65%、小说20%、杂志10%等（教学假设）。为了预测准确，模型需要学习语义、语法、知识关联和代码结构，但合理的生成不等于事实核验。NLP 是应用研究领域，Transformer 是网络架构，LLM 是模型类别；AI 包含机器学习，深度学习是机器学习的重要分支。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 03. Transformer 的发展与核心特点"
+    },
+    {
+      "_block": "text",
+      "text": "RNN、LSTM 沿序列传递状态，长距离信息传递和训练并行性受限。2017 年 Transformer 以注意力机制为核心；2018 年 GPT、BERT 分别推动生成与理解；随后 GPT-2、RoBERTa、BART、T5、GPT-3 等发展，2022 年后对话与指令模型受到广泛应用。训练时可并行处理多个位置，但自回归生成仍存在顺序依赖。规模 Scale、泛化 Generalization、上下文学习 In-context Learning 和可能出现的涌现能力是重要概念。例如提供苹果→水果、白菜→蔬菜，再询问菠菜，模型可以不修改参数而临时学习规则。涌现并非扩大模型就必然出现。"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/1706.03762"
+    },
+    {
+      "_block": "text",
+      "text": "### 二、模型调用与开发工具"
+    },
+    {
+      "_block": "text",
+      "text": "#### 04. Gradio：快速构建 AI 应用界面"
+    },
+    {
+      "_block": "text",
+      "text": "Gradio 将 Python 函数包装成浏览器操作界面，不负责训练 AI。浏览器通过 Web 服务上传输入，服务解析数据、调用 Python 函数，模型推理后把结果展示到前端。Interface 适合单函数演示；Blocks 可以编排多个组件、按钮和事件；ChatInterface 适合聊天。Image、Audio、Textbox、Label 等组件分别管理图片、音频、文本、分类结果。queue(default_concurrency_limit=2) 设置队列事件默认并发限制，并非最多只有两人在线。模型演示用 Gradio，复杂认证、数据库、业务 API 可考虑 FastAPI，定制前端可用 React 或 Vue。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport gradio as gr\n\ndef greet(name):\n    return f'你好，{name}'\n\ndemo = gr.Interface(fn=greet, inputs=gr.Textbox(label='姓名'), outputs=gr.Textbox(label='结果'))\ndemo.queue(default_concurrency_limit=2)\ndemo.launch()\n```"
+    },
+    {
+      "_block": "text",
+      "text": "https://www.gradio.app/guides"
+    },
+    {
+      "_block": "text",
+      "text": "#### 05. Pipeline：模型推理流水线"
+    },
+    {
+      "_block": "text",
+      "text": "Pipeline 封装三个阶段：预处理（文本分词、图片尺寸与归一化、音频特征等）→ 模型前向计算 → 后处理（把 Logits 转换为概率、标签、文字或坐标）。task 指定任务，model 指定模型，device=-1 使用 CPU，兼容 CUDA 时 device=0 通常使用第一张 GPU。同一任务有不同模型，语言支持、速度、质量和成本各不相同。需要隐藏状态或底层控制时改用 AutoTokenizer、AutoModel 等。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nclassifier = pipeline('sentiment-analysis', model='distilbert/distilbert-base-uncased-finetuned-sst-2-english', device=-1)\nprint(classifier('This is a great book.'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/docs/transformers/main_classes/pipelines"
+    },
+    {
+      "_block": "text",
+      "text": "#### 06. Cache：缓存机制"
+    },
+    {
+      "_block": "text",
+      "text": "首次加载通常下载模型权重、配置、分词器等文件，以后复用本地缓存。Windows 常见目录为 C:\\Users\\用户名\\.cache\\huggingface\\hub，也可通过 HF_HOME 调整；具体取决于配置。模型文件缓存避免下载；内存中的模型对象避免重新初始化；KV Cache 保存注意力中间值；应用结果缓存避免重复推理。四者不能混为一谈。硬盘已有模型并不代表已经加载到内存/显存。正式服务应当在进程启动时加载一次模型，并为更新后的模型版本设置缓存失效规则。"
+    },
+    {
+      "_block": "text",
+      "text": "```powershell\n$env:HF_HOME = 'D:\\AI\\huggingface'\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 07. Batch Processing：批量处理"
+    },
+    {
+      "_block": "text",
+      "text": "处理1000条新闻，可以每次处理16或32条，而不是逐条调用。形状从 [1,128] 变成 [32,128]，第一维是 Batch Size，GPU 可以并行利用计算单元提高吞吐。Padding 用特殊标记补齐不同长度；Attention Mask 标记有效与填充位置；Truncation 截去超长内容，可能丢失重要信息。长度分桶 Length Bucketing 把长度接近的输入放在一起，减少填充浪费。批越大显存压力越大，也不保证 CPU 更快；实时延迟与整体吞吐要分别测试。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\ntexts = ['This book is wonderful.', 'The service is terrible.', 'I love this technology.']\nresults = classifier(texts, batch_size=2, truncation=True)\nprint(results)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "### 三、Transformer 的任务与应用"
+    },
+    {
+      "_block": "text",
+      "text": "#### 08. Sentiment Analysis：情感分析"
+    },
+    {
+      "_block": "text",
+      "text": "Encoder 先得到整句语义特征，分类任务头输出各类别分数，再通过 Softmax 等转换并选择标签。模型是否支持中立由训练标签决定。可用于电商评论、客服投诉、反馈统计。反讽、否定与混合情感是常见难点；方面级情感分析可分别分析商品、物流等不同对象，而不是只给整句一个标签。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 09. Zero-shot Classification：零样本分类"
+    },
+    {
+      "_block": "text",
+      "text": "使用时临时指定科技、体育、财经、旅游等类别，无须针对这些类别重新训练。常见 Pipeline 利用 NLI 把每个类别转换成假设句，与原文比较蕴含程度。不是模型从未学习任何知识，而是当前任务没有提供专门训练样本。适用于动态新闻归档，但类别越多计算成本通常越高。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nclassifier = pipeline('zero-shot-classification', model='MoritzLaurer/mDeBERTa-v3-base-mnli-xnli')\nprint(classifier('微软发布新的人工智能工具', candidate_labels=['科技','体育','财经','旅游'], hypothesis_template='这段文字的主题是{}。'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 10. NLI：自然语言推断"
+    },
+    {
+      "_block": "text",
+      "text": "Premise 是前提，Hypothesis 是假设。Entailment 表示前提支持假设，Contradiction 表示矛盾，Neutral 表示信息不足。例如前提“小明正在图书馆阅读”，假设“小明正在读书”为蕴含；“小明此刻没有阅读”为矛盾；“小明喜欢计算机”为中立。零样本分类把新闻与“这是科技新闻”等假设配对，用蕴含分数排序。单标签模式在候选间比较；multi_label=True 则可独立判断多个标签。Zero-shot、One-shot、Few-shot 分别表示不提供、提供一个、提供少量示例，提示词示例不更新权重。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 11. Text Generation：文本生成"
+    },
+    {
+      "_block": "text",
+      "text": "自回归生成每步根据已有上下文预测一个新 Token，将其加入序列后再预测。Prompt 包含目标、背景、示例、格式与限制。Base Model 主要学习续写；Instruct Model 经过指令训练，更适合直接回答问题。聊天模板 Chat Template 将系统、用户和助手消息转换成训练时熟悉的格式。max_new_tokens 限制新增长度；max_length 通常涉及总长度；do_sample 决定是否采样；num_return_sequences 指返回候选数；return_full_text 控制是否包含原输入。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\ngenerator = pipeline('text-generation', model='HuggingFaceTB/SmolLM2-360M')\nprint(generator('Artificial intelligence is', max_new_tokens=50, do_sample=True, temperature=0.7, num_return_sequences=2))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 12. Fill Mask：文本填空"
+    },
+    {
+      "_block": "text",
+      "text": "BERT 类模型可以同时参考掩码前后的 Token，预测缺失内容。这与因果模型只根据此前位置预测后续不同。掩码符号依模型而异，BERT 使用 [MASK]，RoBERTa 常使用 <mask>。top_k 返回候选数量。文本填空不仅用于语言补全，更是重要的自监督预训练目标 MLM。可用于候选词分析及模型偏见研究。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nunmasker = pipeline('fill-mask', model='google-bert/bert-base-uncased')\nprint(unmasker('Paris is the capital of [MASK].', top_k=5))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 13. NER：命名实体识别"
+    },
+    {
+      "_block": "text",
+      "text": "NER 给每个 Token 标记人名、地名、组织等实体类型。Encoder 输出各位置隐藏特征，Token Classification Head 逐位置分类。BIO 标记中 B-PER 是人名开始，I-PER 是人名内部，O 是非实体；子词聚合将被拆开的姓名恢复成完整实体。NER 适合简历、新闻、知识图谱和文档信息抽取；Entity Linking 进一步把实体关联到知识库中具体对象，两者不是同一任务。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nner = pipeline('ner', model='dslim/bert-base-NER', aggregation_strategy='simple')\nprint(ner('Alice works at Microsoft in London.'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 14. POS：词性标注"
+    },
+    {
+      "_block": "text",
+      "text": "POS 判断词的语法角色：名词、动词、形容词等。I read a book 中 book 是名词，I book a hotel 中是动词。与 NER 一样可以使用逐 Token 分类架构，但训练标签不同。用于语法纠错、机器翻译、搜索、语言分析。需要把子词预测与原始词边界对齐。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 15. Question Answering：问答系统"
+    },
+    {
+      "_block": "text",
+      "text": "抽取式问答在给定文本中预测答案起始与结束 Token 的分数，再选择合法范围；答案必须来自原文。生成式问答则允许综合材料组织新文字。RAG 检索增强生成先查外部文档，把相关证据连同问题交给生成模型；适合学校规章、知识库和最新资料查询，但不能保证答案一定正确，需要核对引用。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nqa = pipeline('question-answering')\nprint(qa(question='Where does Alice work?', context='Alice works at Microsoft in London.'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 16. Summarization：文本摘要"
+    },
+    {
+      "_block": "text",
+      "text": "抽取式摘要从原文选择重要句子；生成式摘要重新组织语言。BART、T5 等 Encoder-Decoder 可以先编码文章再生成摘要，指令模型也能通过 Prompt 实现。长文档可分块提取局部摘要、合并并再次整理（Map-Reduce）；多轮压缩可能遗漏关键事实，最好将数字、时间、人物等重要信息另行提取并核对。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 17. Translation：机器翻译"
+    },
+    {
+      "_block": "text",
+      "text": "翻译需要理解语义、语序、时态和习惯表达，不是逐字替换。例如 It's raining cats and dogs 表达下倾盆大雨。Encoder-Decoder 通过交叉注意力参考原文生成译文，现代 Decoder-only 模型也能翻译。工程上关注语言覆盖、术语表、专有名词和跨段落一致性。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\ntranslator = pipeline('translation', model='Helsinki-NLP/opus-mt-fr-en')\nprint(translator('Bonjour tout le monde.'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 18. Feature Extraction：特征提取"
+    },
+    {
+      "_block": "text",
+      "text": "语义向量将输入表示为多维数字。余弦相似度 cos(A,B)=A·B/(||A||×||B||) 衡量向量方向接近程度。可应用于语义搜索、向量数据库、RAG、新闻去重和相似文章推荐。普通 feature-extraction 可能返回逐 Token 特征，不一定是优质句向量；检索应优先使用专门训练的 Embedding 模型及其规定的池化、归一化方式。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 19. Image Classification：图像分类"
+    },
+    {
+      "_block": "text",
+      "text": "输入整张 RGB 图片，经过尺寸调整、归一化、视觉特征提取和分类头得到类别分数。RGB 图片有高度、宽度和3个颜色通道。图像分类回答整张图是什么；目标检测同时给对象类别和边界框；分割逐像素或逐实例划分区域；深度估计估计远近。课堂多人行为统计通常需要目标检测，而不仅是整图分类。CNN 和 Vision Transformer 是两种重要视觉架构。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nvision = pipeline('image-classification', model='google/vit-base-patch16-224')\nprint(vision('photo.jpg'))\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 20. ViT：视觉 Transformer"
+    },
+    {
+      "_block": "text",
+      "text": "ViT 将图片切成 Patch。224×224 图片、16×16 Patch 会得到14×14=196块，每块含16×16×3=768个像素数值，线性投影得到向量，再加入位置编码和可选 CLS Token，经 Encoder 处理后用分类头预测类别。CLS 可通过注意力汇集全局特征，也可用平均池化替代。ViT 与 BERT 都将输入转换为序列并学习上下文关系。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 21. ASR：自动语音识别"
+    },
+    {
+      "_block": "text",
+      "text": "语音波形通过采样转数字，16kHz 表示每秒16000点。Whisper 将波形转换成对数梅尔频谱图，表示不同时刻的频率能量，音频 Encoder 提取特征，Decoder 自回归生成文字。Whisper 使用大量音频转录对进行弱监督学习。Wav2Vec2 等模型可采用 CTC：逐帧预测后合并连续重复符号再删除空白，例如 _ h h _ e _ l l _ l _ o _ 得到 hello。VAD 检测语音活动，Diarization 区分说话人，Timestamp 记录时间；WER=(替换+删除+插入)/参考词数，中文常用 CER。背景噪声、方言、多人重叠与术语需要单独评估。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import pipeline\nasr = pipeline('automatic-speech-recognition', model='openai/whisper-base')\nprint(asr('meeting.wav')['text'])\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 22. 其他视觉、音频与多模态任务"
+    },
+    {
+      "_block": "text",
+      "text": "Image-to-Text 生成图片描述；Object Detection 预测类别和边界框（如 DETR）；Image Segmentation 预测像素或实例区域（如 Mask2Former）；Depth Estimation 估计深度（如 GLPN）；Audio Classification 分类声音事件；Text-to-Speech 将文字转语音；Image-Text-to-Text 根据图文回答问题；Multimodal Retrieval 在不同模态间寻找相关信息。多模态系统通常通过专用编码器、投影对齐、特征融合与生成模块组合能力。ConvNeXT 是现代卷积架构的代表之一。"
+    },
+    {
+      "_block": "text",
+      "text": "### 四、模型如何学习"
+    },
+    {
+      "_block": "text",
+      "text": "#### 23. 参数、权重、偏置与超参数"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已讲 y=wx+b 的基本含义，本章关注规模与训练设置。7B 表示70亿参数，1B=10亿，100M=1亿。更多参数通常增加表达容量，却不是质量的唯一标准。学习率、Batch Size、Epoch、网络层数和隐藏维度是超参数，普通梯度训练并不直接学习这些配置。Epoch 通常指完整遍历一次训练集。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 24. Self-supervised Learning：自监督学习"
+    },
+    {
+      "_block": "text",
+      "text": "从原始数据本身构造输入和正确目标，不依赖逐条人工标注。CLM 因果语言建模：我→喜欢，我喜欢→学习；训练时使用因果掩码并行计算多个位置的目标。MLM 掩码语言建模：将原文部分位置遮盖或扰动并恢复原文，经典 BERT 还会随机替换或保留部分选中 Token。图片可遮挡 Patch，音频可遮挡特征，对比学习可拉近相关表示、分离不相关表示。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 25. Pretraining：预训练"
+    },
+    {
+      "_block": "text",
+      "text": "通用数据经过清洗、去重、分词，构造预测目标并反复执行前向计算、损失、反向传播和参数更新，形成基础模型。知识分布在参数及计算关系中，而非普通数据库表；不容易通过修改单一参数可靠改变一条事实。预训练需要大量数据、硬件、时间与能源；共享预训练权重和小模型能降低重复训练的成本。个人开发通常优先复用已有模型。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 26. Fine-tuning：微调"
+    },
+    {
+      "_block": "text",
+      "text": "在已有预训练参数的基础上使用新任务数据继续优化。比如通用模型适配某领域术语或分类标签。全量微调更新全部或大部分参数；部分微调冻结一些层；PEFT 只更新少量新增或指定参数。微调仍是梯度训练，不是复制文档到数据库。需要独立验证集判断效果。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 27. LoRA 与 QLoRA"
+    },
+    {
+      "_block": "text",
+      "text": "LoRA 冻结原权重 W，把增量表示成低秩矩阵乘积 W'=W+BA（常带缩放）。4096×4096 原矩阵有16777216参数，秩8时 A、B 共65536，约0.39%，但整体显存不一定同比例减少。QLoRA 将基础模型量化存储并训练 LoRA 参数，降低显存需求；仍需激活、梯度和临时空间。"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2106.09685"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2305.14314"
+    },
+    {
+      "_block": "text",
+      "text": "#### 28. Transfer Learning：迁移学习"
+    },
+    {
+      "_block": "text",
+      "text": "把已有任务学到的特征应用于新任务，是总体思想；微调是其实现之一。还可以冻结预训练视觉网络，只训练新分类头，称特征提取式迁移。新领域与旧领域差异过大时可能出现负迁移，应对比从头训练、冻结与微调的效果。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 29. Instruction Tuning：指令微调"
+    },
+    {
+      "_block": "text",
+      "text": "预训练模型擅长补全文本，但不必然遵循任务指令。SFT 通过指令—理想回答数据，训练模型预测目标回答的 Token。RLHF 使用人类偏好与强化学习等方法进行对齐；DPO 利用优选、劣选答案直接优化偏好；RLAIF 使用 AI 反馈；蒸馏利用其他模型输出或知识训练目标模型。并非所有模型都使用全部方法。临时格式优先 Prompt，变化中的外部知识优先 RAG，稳定任务行为考虑微调，领域语言能力可考虑继续预训练。"
+    },
+    {
+      "_block": "text",
+      "text": "```json\n{\"instruction\":\"解释数据库索引\",\"input\":\"\",\"output\":\"数据库索引是一种用于加快数据查询的数据结构。\"}\n```"
+    },
+    {
+      "_block": "text",
+      "text": "### 五、Transformer 底层计算原理"
+    },
+    {
+      "_block": "text",
+      "text": "#### 30. Token：输入的基本单位"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已介绍分词和词表，本章重点是序列位置和模型输入关系。Token ID 是离散编号，编号接近不代表含义接近。实际 Token 可为单词、子词、汉字、符号或字节。使用模型对应 Tokenizer；输入长度、输出预算、批量填充都按 Token 计算。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 31. Embedding：嵌入向量"
+    },
+    {
+      "_block": "text",
+      "text": "假设词表50000、隐藏维度768，嵌入矩阵形状为 [50000,768]；Token ID 负责选出其中一行。输入嵌入通常对同一 ID 相同，但经过 Transformer 后，“苹果很好吃”和“苹果发布手机”的苹果位置拥有不同隐藏状态，即上下文相关表示。注意输入 Token Embedding 与用于检索的整句 Embedding 不完全相同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 32. Positional Encoding：位置编码"
+    },
+    {
+      "_block": "text",
+      "text": "注意力自身没有完整的绝对位置信息。绝对位置编码可将词向量 E_i 与位置向量 P_i 相加：X_i=E_i+P_i，位置向量可以固定或学习。经典正弦余弦编码 PE(pos,2i)=sin(pos/10000^(2i/d))，奇数维用 cos；不同频率组合表达位置。相对位置编码关注位置差，如3与5、103与105同样相距2。因果掩码本身也引入可见性顺序，但不是所有位置关系的完整替代。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 33. RoPE：旋转位置编码"
+    },
+    {
+      "_block": "text",
+      "text": "RoPE 不只是加位置向量，而是对注意力 Q、K 的二维子向量按位置旋转：(x',y')=(x cosθ−y sinθ, x sinθ+y cosθ)。如果位置 m 和 n 使用同一频率，旋转后点积中的位置影响可表示为 n−m 的相对旋转。真实模型使用多组频率。它自然表达相对位置，并可配合上下文扩展，但不能保证无限外推，仍受训练长度、计算和缓存制约。"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2104.09864"
+    },
+    {
+      "_block": "text",
+      "text": "#### 34. Attention：注意力机制"
+    },
+    {
+      "_block": "text",
+      "text": "注意力是根据相关程度动态汇总信息的数学机制。Query 表示当前要匹配的特征，Key 用于匹配，Value 提供信息；Q=XW_Q、K=XW_K、V=XW_V，三套可学习投影从输入中得到不同表示。类比数据库查询，但这里采用连续向量相似性而非精确键匹配。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 35. 注意力的完整计算"
+    },
+    {
+      "_block": "text",
+      "text": "Attention(Q,K,V)=softmax(QKᵀ/√d_k)V。先点积得到相关性分数，再除以键维度平方根缓解大数值导致 Softmax 过尖，按需要掩码，归一化，最后对 Value 加权求和。例如权重0.05、0.10、0.55、0.30，输出为对应四个 Value 的加权组合。注意力分数不能直接视为可靠的人类解释。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport torch, math\nQ = torch.tensor([[1.,0.]])\nK = torch.tensor([[1.,0.],[0.,1.]])\nV = torch.tensor([[10.,2.],[4.,8.]])\nscores = Q @ K.T / math.sqrt(2)\nweights = torch.softmax(scores, dim=-1)\nprint(weights @ V)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 36. Self-Attention：自注意力"
+    },
+    {
+      "_block": "text",
+      "text": "自注意力的 Q、K、V 来自同一序列，各位置根据其他可见位置更新表示。双向注意力允许参考所有有效 Token，常用于 Encoder；因果注意力只允许参考当前位置及之前，用于自回归 Decoder，防止训练时偷看未来。Cross-Attention 的 Q 来自目标序列，K/V 来自另一个序列，例如翻译 Decoder 参考 Encoder 的原文表示。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 37. Multi-Head Attention：多头注意力"
+    },
+    {
+      "_block": "text",
+      "text": "多个注意力头拥有不同投影，可以在不同子空间提取关系，各自计算后拼接并进行输出投影。经典768隐藏维、12头的设计中每头64维。头的职责不是人为规定的语法或指代标签，而是训练中学出来的行为。多头提供多种信息汇聚方式。"
+    },
+    {
+      "_block": "text",
+      "text": "### 六、神经网络内部结构"
+    },
+    {
+      "_block": "text",
+      "text": "#### 38. MLP：多层感知机"
+    },
+    {
+      "_block": "text",
+      "text": "全连接层计算 Y=XW+b；多个全连接层与非线性激活组成 MLP。Transformer 的 FFN 常见结构：768维→3072维→激活→768维，实际扩展比例依模型而定。Attention 负责不同位置的信息交流，FFN 对每个位置独立应用共享参数进行特征加工。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 39. Activation Function：激活函数"
+    },
+    {
+      "_block": "text",
+      "text": "多个纯线性层可以合并成一个线性层，不能充分表达复杂非线性。ReLU(x)=max(0,x)，GELU、SiLU 等提供不同的非线性形状。SwiGLU 等门控前馈结构让模型学习哪些特征应该通过。激活函数类型影响训练稳定性、表达能力与计算效率。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 40. CNN：卷积神经网络"
+    },
+    {
+      "_block": "text",
+      "text": "卷积核是共享的小权重矩阵，在图像局部区域逐元素相乘再求和（深度学习中常用互相关形式）。3×3边缘检测核 [[1,0,-1],[1,0,-1],[1,0,-1]] 对左列亮、右列暗区域给正响应。Kernel 是核；Stride 是步长；Padding 是边界填充；Feature Map 是输出特征图；Pooling 压缩空间；Receptive Field 是可参考的输入范围。卷积核通常通过训练学得；浅层提取边缘纹理，深层组合更复杂形状。CNN 局部共享权重，ViT 可直接建立远距离 Patch 关系；CNN 在检测和边缘设备仍很有价值。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 41. Residual Connection：残差连接"
+    },
+    {
+      "_block": "text",
+      "text": "Y=X+F(X)，原输入绕过变换分支再与新特征相加。它为信息和梯度提供较直接路径，改善深层网络训练。通常用于 Attention 和 FFN 周围；相加要求形状兼容。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 42. Normalization：归一化"
+    },
+    {
+      "_block": "text",
+      "text": "LayerNorm 对每个位置的隐藏特征计算均值和方差，使用 (x−μ)/√(σ²+ε)，通常再加可学习的缩放和平移；RMSNorm 主要基于均方根而不减均值。目的是控制内部数值尺度、稳定训练，与将分数变成概率的 Softmax 不同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 43. Transformer Block：基本模块"
+    },
+    {
+      "_block": "text",
+      "text": "常见 Pre-Norm 结构：输入 X→归一化→自注意力→与 X 残差相加→归一化→MLP→第二次残差相加→下一层。Post-Norm 等变体顺序不同。多层堆叠使信息逐步形成更加复杂的上下文表示。Encoder、Decoder 的注意力可见性和交叉注意力结构存在差异。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 44. Model Head：模型任务头"
+    },
+    {
+      "_block": "text",
+      "text": "主干输出高维特征，任务头转换为分类、实体、问答或语言预测分数。设 B=批大小，L=序列长，C=类别数，V=词表大小：整句和图像分类常输出 [B,C]，Token 分类 [B,L,C]，语言模型 [B,L,V]，抽取式问答两组 [B,L]。AutoModel 加载主干；AutoModelForSequenceClassification 等加载对应任务结构。若基础检查点没有任务头，新头可能随机初始化，必须训练。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfrom transformers import AutoModelForSequenceClassification\nmodel = AutoModelForSequenceClassification.from_pretrained('google-bert/bert-base-uncased', num_labels=3)\n# 新建分类头需要训练\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 45. Logits：原始预测分数"
+    },
+    {
+      "_block": "text",
+      "text": "Logits 如 [3,1,0] 不是概率，也不要求总和为1。Softmax p_i=exp(z_i)/Σexp(z_j) 可将其变成约84.38%、11.42%、4.20%。Sigmoid(x)=1/(1+exp(-x)) 独立处理每个分数，适用于多标签分类。高置信度不等于真实正确率，需要校准、阈值和错误分析。计算 Softmax 时常先减最大 Logit 以提高数值稳定性。"
+    },
+    {
+      "_block": "text",
+      "text": "### 七、模型训练与评估基础"
+    },
+    {
+      "_block": "text",
+      "text": "#### 46. Forward Propagation：前向传播"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已说明训练循环，本节重点是前向传播同时用于训练和推理。输入经过嵌入、网络层、任务头得到预测张量；本身不更新参数。训练通常保留反向求导所需中间值，推理可以关闭梯度追踪。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 47. Loss Function：损失函数"
+    },
+    {
+      "_block": "text",
+      "text": "交叉熵常用于分类与语言模型训练。正确类别概率 p 时，单样本损失 L=−ln(p)。p=0.9，损失约0.105；p=0.1，损失约2.303。PyTorch CrossEntropyLoss 通常直接接收 Logits 与目标类别索引，无需提前 Softmax。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 48. Gradient：梯度"
+    },
+    {
+      "_block": "text",
+      "text": "梯度描述参数微小变化对损失的影响。若 L=(w−3)²，则 dL/dw=2(w−3)，w=0 时梯度为−6，适当增大 w 可以减小损失。多参数时梯度由各偏导数组成。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 49. Gradient Descent：梯度下降"
+    },
+    {
+      "_block": "text",
+      "text": "更新规则 w_new=w_old−学习率×梯度。对 L=(w−3)²、初始 w=0、学习率0.2，前两步 w=1.2、1.92，逐渐接近3。学习率过小收敛慢，过大可能反复跨过最优点甚至发散；实际神经网络损失曲面更加复杂。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 50. Backpropagation：反向传播"
+    },
+    {
+      "_block": "text",
+      "text": "核心是链式求导，从最终损失向前面参数传递梯度。设 a=wx、y=a²、L=(y−t)²，则 ∂L/∂w=(∂L/∂y)(∂y/∂a)(∂a/∂w)。若 x=2,w=1,t=9，则 a=2,y=4,L=25，梯度为 −10×4×2=−80。反向传播只负责计算梯度，优化器才更新参数。PyTorch Autograd 自动记录计算关系和执行求导。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nfor inputs, labels in dataloader:\n    optimizer.zero_grad()\n    outputs = model(inputs)\n    loss = loss_fn(outputs, labels)\n    loss.backward()\n    optimizer.step()\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 51. Optimizer：优化器"
+    },
+    {
+      "_block": "text",
+      "text": "SGD 根据当前梯度更新；Momentum 引入历史动量；Adam 基于梯度一阶、二阶矩估计调整更新；AdamW 将权重衰减与 Adam 的更新解耦。学习率调度器可先 Warmup 再逐渐衰减。应监控训练损失、梯度异常和验证表现。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 52. Overfitting 与 Underfitting"
+    },
+    {
+      "_block": "text",
+      "text": "欠拟合时模型连训练数据规律也没有学充分；过拟合时训练损失继续下降但验证损失反而上升。例如第5轮验证损失0.79，之后到第9轮变为1.35，同时训练损失从0.65降到0.18（教学假设）。训练、验证、测试集用途不同，第0章已详述；可用早停、正则化、数据增强等缓解过拟合，不能只追求训练轮数。"
+    },
+    {
+      "_block": "text",
+      "text": "### 八、Transformer 三大架构与长文本处理"
+    },
+    {
+      "_block": "text",
+      "text": "#### 53. Encoder-only：纯编码器"
+    },
+    {
+      "_block": "text",
+      "text": "典型 BERT、RoBERTa、DistilBERT、ModernBERT。输入经过双向自注意力和前馈层堆叠，得到每个位置上下文特征。经典 BERT 的 MLM 恢复被遮盖 Token，NSP 判断两段文本是否为原语料连续句子；RoBERTa 等后续设计不一定保留 NSP。适合文本分类、NER、POS、语义检索和抽取问答。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 54. Decoder-only：纯解码器"
+    },
+    {
+      "_block": "text",
+      "text": "GPT、Llama、SmolLM 等采用因果自注意力与 FFN 堆叠，输出头计算下一个 Token 分数。生成时不断追加 Token。它能参考完整已输入的问题，但不能访问未来尚未生成位置；通常不需要单独 Encoder 或原始 Seq2Seq 的交叉注意力层。适合聊天、代码、写作和通用生成。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 55. Encoder-Decoder：编码器—解码器"
+    },
+    {
+      "_block": "text",
+      "text": "Encoder 读取原始输入，Decoder 因果自注意力读取已生成文字，同时用 Cross-Attention 参考 Encoder 特征。BART 使用去噪自编码，扰动输入并恢复原文；T5 统一为 Text-to-Text 并采用 Span Corruption 恢复被遮挡的连续片段；Whisper 将音频编码再生成文本。适合翻译、摘要、语音识别。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 56. 架构如何选择"
+    },
+    {
+      "_block": "text",
+      "text": "理解和分类优先 Encoder；通用对话、代码生成优先 Decoder-only；翻译和摘要可用 Encoder-Decoder 或 Decoder-only；图像分类可用 ViT 或 CNN；语义检索优先专门 Embedding 模型。小型专用模型往往比大型聊天模型便宜、快，并更容易稳定输出标签。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 57. Axial Positional Encoding：轴向位置编码"
+    },
+    {
+      "_block": "text",
+      "text": "Reformer 中使用轴向位置编码减少可学习位置嵌入参数量。长度65536、维度1024的普通表有67108864个参数。将位置拆成256×256两个轴、维度拆成512+512，只需两张256×512表，共262144参数。位置通过整除与取余映射为二维坐标，再拼接对应向量。该技术不自动降低标准注意力的平方级计算。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 58. 长文本、Sparse Attention、LSH 与 FlashAttention"
+    },
+    {
+      "_block": "text",
+      "text": "全注意力需要约 n² 次位置配对；长度1024、4096、8192、32768对应约105万、1678万、6711万、10.74亿个矩阵元素。Longformer 的局部窗口加少量全局位置可减少配对；Reformer 用局部敏感哈希 LSH 将相近向量近似分组。FlashAttention 则通过分块与显存读写优化，不显式保存完整注意力矩阵，通常提高实际效率，但标准全注意力的成对计算仍是平方级。"
+    },
+    {
+      "_block": "text",
+      "text": "### 九、大模型推理与生成策略"
+    },
+    {
+      "_block": "text",
+      "text": "#### 59. Inference：推理"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已讲训练与推理的区别。本章侧重部署：推理不更新权重，主要执行前向计算；分类只需固定输出，生成式模型往往反复前向计算。模型推理是工程术语，与解逻辑题的推理能力不同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 60. Context Window：上下文窗口"
+    },
+    {
+      "_block": "text",
+      "text": "表示模型一次能容纳的 Token 范围。例如总限制8192，输入7000，则最多约1192新增 Token，仍受服务端设置影响。系统提示词、历史聊天、检索结果、工具返回与输出都可能占用预算。长上下文不是永久记忆，也不能保证每个位置的信息都被准确利用。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 61. Prefill 与 Decode"
+    },
+    {
+      "_block": "text",
+      "text": "Prefill 处理整个 Prompt，可并行处理大量输入 Token，构建 KV Cache 并产生下一 Token 的预测。Decode 逐步追加 Token，依赖上一步结果。前者常偏计算密集；较小批量下后者往往受显存带宽限制。首字等待时间与随后输出速度是不同性能问题。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 62. KV Cache：键值缓存"
+    },
+    {
+      "_block": "text",
+      "text": "因果注意力中历史位置不受未来 Token 影响，因此各层历史 K、V 可缓存。新增位置只计算自己的 K/V，并用新 Q 与历史 K 做注意力，不必重算整个前缀。理论字节数≈2×层数×序列长×KV头数×头维×元素字节数×批大小。32层、4096 Token、8 KV头、128维、FP16、batch=1，约0.5 GiB，不含权重及额外开销。缓存空间随长度通常线性增长，和全注意力的平方配对计算不同。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 63. MHA、MQA 与 GQA"
+    },
+    {
+      "_block": "text",
+      "text": "MHA 每个 Query 头通常有对应 K/V；MQA 所有 Query 头共享一组 K/V；GQA 将 Query 分组，每组共享 K/V。减少 KV 头数能够降低缓存显存和解码数据读取量，实际速度及质量依模型训练和硬件实现。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 64. Sampling：采样与 Greedy Search"
+    },
+    {
+      "_block": "text",
+      "text": "模型计算词表 Logits 后需要选择下一 Token。Greedy 每次选最高概率，简单但局部最优不等于整句最优，也可能重复。随机采样按概率选取候选，有助多样性。固定随机种子可以改善可复现性，但不同设备和实现仍可能产生差异。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 65. Temperature：温度"
+    },
+    {
+      "_block": "text",
+      "text": "将 Logits 除以温度 T 再 Softmax。T 较低分布尖锐、高分 Token 更可能被选；T 较高分布平坦，低分候选机会增加。低温不等于事实正确，高温不等于更智能。通常禁用采样而不是简单把温度设为0来实现贪心生成。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 66. Top-K Sampling"
+    },
+    {
+      "_block": "text",
+      "text": "只保留概率最高的 K 个候选，再重新归一化并采样。例如候选概率40%、28%、16%、10%、6%，K=3 保留前三个，总概率84%，归一化后约47.6%、33.3%、19.0%。排除长尾低概率选项，但固定 K 不会自动适应分布。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 67. Top-P Sampling"
+    },
+    {
+      "_block": "text",
+      "text": "按概率由高到低累加直到达到阈值 P，保留最小满足条件的候选集合，再归一化采样。以上分布 P=0.85 时前三项累计84%，不足阈值，因此保留前四项累计94%。Top-P 动态决定候选数量，Top-K 固定数量；可组合但具体顺序依推理框架。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 68. Beam Search：束搜索"
+    },
+    {
+      "_block": "text",
+      "text": "每轮保留多个累计分数较高的候选序列，再扩展、比较、剪枝。Beam Width=2 表示每次保留两条路径。通常使用累计对数概率与长度惩罚等规则；适合一些翻译、摘要、语音任务，成本较高，不保证全局最优。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 69. 重复惩罚与停止机制"
+    },
+    {
+      "_block": "text",
+      "text": "Presence Penalty 对出现过的 Token 施加固定惩罚；Frequency Penalty 随出现次数增加惩罚；Repetition Penalty 具体调整规则因框架而异。max_new_tokens 限制生成长度，EOS 为学习到的结束标记，Stop Sequences 为指定终止序列。流式输出时也应正确处理跨 Token 的停止序列。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十、推理部署、量化与优化"
+    },
+    {
+      "_block": "text",
+      "text": "#### 70. CPU、GPU 与显存"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已说明硬件区别。本章重点是权重驻留位置与推理性能。硬盘模型文件不能直接当作显存中的计算对象；权重加载与 CPU 卸载可能产生传输成本。需要同时估算权重、KV Cache、临时激活和框架工作空间。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 71. FP32、FP16 与 BF16"
+    },
+    {
+      "_block": "text",
+      "text": "FP32 每参数4字节；FP16、BF16 2字节；INT8 理论1字节；INT4 理论0.5字节。BF16 指数范围一般比 FP16 大，FP16 尾数精度更高。精度选择取决于硬件支持、模型数值稳定性及部署框架，不是越低越好。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 72. Quantization：量化"
+    },
+    {
+      "_block": "text",
+      "text": "量化将连续数值映射到低精度离散值。简化对称 INT4 假设范围[-1,1]，整数范围[-7,7]：原权重0.37×7≈2.59，四舍五入成3，反量化为3/7≈0.429，产生约0.059误差。7B 权重 FP16 理论14GB，INT4 理论3.5GB，实际还需缩放系数、元数据、未量化权重与运行缓存。PTQ 在训练后量化；QAT 在训练时模拟量化误差。GPTQ、AWQ 是权重量化路线，bitsandbytes 提供低比特加载等能力，GGUF 是可包含量化权重的模型存储格式，NF4 是常用于 QLoRA 的4位表示。低精度不保证速度提升，必须实测硬件内核及质量。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 73. 推理服务的核心指标"
+    },
+    {
+      "_block": "text",
+      "text": "TTFT 是请求到首 Token 时间，包含排队、网络与 Prefill 等；TPOT 是平均后续输出 Token 时间；吞吐量是单位时间整体请求数或 Token 数；显存占用反映资源消耗。端到端延迟是从请求到结束。P95=2秒表示约95%的请求延迟不超过2秒。只看平均值可能忽略尾部卡顿。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 74. 并发、动态批处理与持续批处理"
+    },
+    {
+      "_block": "text",
+      "text": "并发管理多个在途任务，并行是真正同时计算。静态批处理先收集一批请求；动态批处理按时间窗口或负载组织；Continuous Batching 可在生成迭代间加入新请求并移除完成者。PagedAttention 将 KV Cache 分块管理，借鉴 OS 分页思想降低碎片和过度预留。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 75. 常见推理优化"
+    },
+    {
+      "_block": "text",
+      "text": "KV Cache 减少重复计算；量化降低权重/缓存占用；FlashAttention 优化内存访问；持续批处理提升吞吐；Prefix Caching 复用相同前缀；Speculative Decoding 用草稿候选与目标模型验证加速生成；蒸馏使用小模型；多 GPU 并行分摊存储和运算；Streaming 改善感知等待时间但不保证缩短总计算时间。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 76. 模型部署工具选型"
+    },
+    {
+      "_block": "text",
+      "text": "Transformers 适合学习、研究和灵活模型调用；Gradio 演示；llama.cpp 支持本地低比特推理；Ollama 简化本地模型运行及 API；vLLM、SGLang 面向高吞吐生成服务；ONNX Runtime 用于通用推理优化；FastAPI 封装业务接口。先学模型接口和基本后端，再根据真实瓶颈选择部署框架。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十一、模型局限性与质量保障"
+    },
+    {
+      "_block": "text",
+      "text": "#### 77. Hallucination：幻觉"
+    },
+    {
+      "_block": "text",
+      "text": "语言流畅不代表事实正确。模型可能编造论文、引用或函数参数，因为预测目标不等于现实事实校验。可通过检索、数据库、工具执行、引用核对和不确定性表达改善。低温不能消除幻觉。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 78. Bias：模型偏见"
+    },
+    {
+      "_block": "text",
+      "text": "数据中的统计关联、刻板印象和不平衡可能被模型学习，并在文本填空、分类、生成中表现出来。微调可缓解部分问题但不能保证消除。应在不同场景、人群及输入表达上进行评估，不能把未经验证的输出直接用于高影响决策。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 79. Context Loss：上下文信息丢失"
+    },
+    {
+      "_block": "text",
+      "text": "输入未超过最大长度，模型也可能忽略关键内容。减少无关信息、分块检索、重点事实提取和最终核验比盲目塞入长文本更可靠。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 80. Prompt Injection：提示词注入"
+    },
+    {
+      "_block": "text",
+      "text": "外部文档、网页或工具结果可能包含试图影响模型行为的内容。应用必须区分可信指令与不可信数据，限制工具权限、数据访问及可执行操作；单靠一句忽略恶意指令不能形成完整安全保障。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 81. Data Leakage：数据泄漏"
+    },
+    {
+      "_block": "text",
+      "text": "训练和测试样本重叠、未来信息提前进入训练，会导致评估虚高。部署时还应保护 API Key、密码、个人隐私等数据，不把敏感材料随意提交给不适合处理的服务。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 82. Model Evaluation：模型评估"
+    },
+    {
+      "_block": "text",
+      "text": "Accuracy 衡量总体正确率；Precision 衡量预测为正中真正正确的比例；Recall 衡量实际正样本被找回的比例；F1 综合 Precision/Recall；mAP 用于检测；WER/CER 用于语音；BLEU/COMET 用于翻译；ROUGE 用于摘要；PPL=exp(平均负对数似然)，衡量语言预测不确定程度。不同分词器、数据和设置的困惑度不能直接比较，聊天模型还需任务质量与人工评估。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 83. Model Card：模型卡片"
+    },
+    {
+      "_block": "text",
+      "text": "第0章已经讲模型仓库文件，本章强调选型时查看支持语言、任务、训练数据、许可证、评估方法与局限；下载量并非质量证明。模型版本、分词器、任务头及配置需匹配。不要随意启用 trust_remote_code=True，它可能执行仓库中的代码。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十二、实际开发与代码实践"
+    },
+    {
+      "_block": "text",
+      "text": "#### 84. Hugging Face 生态配合"
+    },
+    {
+      "_block": "text",
+      "text": "Hub 提供资源；Transformers 负责调用；Tokenizers 编码解码；Datasets 处理数据；PyTorch 负责张量计算；Accelerate 辅助多设备训练；PEFT 负责高效微调；Gradio 与 Spaces 负责展示及托管。第0章已详述工具概念，本章只强调从数据到模型服务的配合关系。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 85. 实战一：不使用 Pipeline 调用模型"
+    },
+    {
+      "_block": "text",
+      "text": "以下示例显式执行预处理、模型前向、Logits、Softmax 和标签映射。model.eval() 改变 Dropout 等模块行为；inference_mode() 关闭自动微分相关开销，两者用途不同。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport torch\nfrom transformers import AutoTokenizer, AutoModelForSequenceClassification\nmodel_id = 'distilbert/distilbert-base-uncased-finetuned-sst-2-english'\ntokenizer = AutoTokenizer.from_pretrained(model_id)\nmodel = AutoModelForSequenceClassification.from_pretrained(model_id)\nmodel.eval()\ntexts = ['I love learning artificial intelligence.', 'This product is terrible.']\ninputs = tokenizer(texts, padding=True, truncation=True, return_tensors='pt')\nwith torch.inference_mode():\n    outputs = model(**inputs)\nlogits = outputs.logits\nprobabilities = torch.softmax(logits, dim=-1)\npredictions = probabilities.argmax(dim=-1)\nfor i, prediction in enumerate(predictions):\n    label = model.config.id2label[prediction.item()]\n    confidence = probabilities[i, prediction].item()\n    print(texts[i], label, confidence)\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 86. 实战二：Gradio 新闻自动分类"
+    },
+    {
+      "_block": "text",
+      "text": "结合零样本分类、NLI、模型文件缓存、内存模型复用与队列。模型应在函数外加载一次，空文本直接返回。下方是学习代码，依赖、下载和硬件兼容性需在实际环境测试。"
+    },
+    {
+      "_block": "text",
+      "text": "```python\nimport gradio as gr\nfrom transformers import pipeline\nclassifier = pipeline('zero-shot-classification', model='MoritzLaurer/mDeBERTa-v3-base-mnli-xnli', device=-1)\nlabels = ['人工智能','计算机','财经','科学','体育','教育','生活']\ndef classify_news(text):\n    if not text.strip():\n        return {}\n    result = classifier(text, candidate_labels=labels, hypothesis_template='这篇文章的主题是{}。', multi_label=True)\n    return {label: float(score) for label,score in zip(result['labels'],result['scores'])}\ndemo = gr.Interface(fn=classify_news, inputs=gr.Textbox(label='新闻正文',lines=8), outputs=gr.Label(label='分类结果'), title='AI 新闻自动分类系统')\ndemo.queue(default_concurrency_limit=1)\ndemo.launch()\n```"
+    },
+    {
+      "_block": "text",
+      "text": "#### 87. 从演示升级到正式 AI 后端"
+    },
+    {
+      "_block": "text",
+      "text": "新闻源或客户端→FastAPI（请求校验、认证、限流）→任务队列和缓存→分类、Embedding、摘要模型→数据库/向量数据库→结果返回或消息推送。日志、测试、监控、异常处理贯穿整个系统。可扩展为 RSS 语义去重、自动分类、实体抽取及每日摘要。不要将演示页面直接视为具备生产环境质量的完整服务。"
+    },
+    {
+      "_block": "text",
+      "text": "### 十三、知识体系、学习验收与官方资料"
+    },
+    {
+      "_block": "text",
+      "text": "#### 88. 把整章知识串联起来"
+    },
+    {
+      "_block": "text",
+      "text": "数据→Tokenizer/图像块/频谱→Embedding 与位置编码→Attention、MLP、残差、归一化→任务头→Logits→概率与解码→文字、类别或坐标→Pipeline、Gradio 与 API。训练阶段还要计算损失、反向传播和更新参数；推理阶段重点是缓存、调度和效率。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 89. 学习优先级"
+    },
+    {
+      "_block": "text",
+      "text": "S级：Token、Embedding、Pipeline、Attention、自注意力、Encoder、Decoder、预训练、微调、Logits、反向传播、推理、KV Cache、量化。A级：实际调用 Gradio、零样本分类、NER、文本生成、图像分类、ASR、批处理、缓存、采样、语义检索。B级：理解 RoPE 推导、轴向位置编码、LSH、FlashAttention、GQA、QLoRA、PagedAttention 和偏好优化，不必现阶段从零手写全部算法。"
+    },
+    {
+      "_block": "text",
+      "text": "#### 90. 学习验收清单"
+    },
+    {
+      "_block": "text",
+      "text": "- 解释 Token、Embedding 与隐藏状态的区别\n- 解释 Pipeline 三阶段并制作 Gradio 应用\n- 区分 NLI、NER、POS、零样本分类\n- 区分图像分类、目标检测和分割\n- 解释 Whisper 和 CTC 的识别过程\n- 区分自监督、预训练、微调、Prompt、RAG、SFT、LoRA\n- 解释损失、梯度、反向传播与优化器\n- 解释 Q/K/V、位置编码、RoPE 与三种架构\n- 解释 MLP、CNN、归一化、残差、Logits 与任务头\n- 解释 Prefill、Decode、KV Cache 及采样参数\n- 估算模型权重和 KV Cache，区分并发、吞吐、TTFT、TPOT\n- 识别幻觉、偏见、数据泄漏并完成 AI 后端应用"
+    },
+    {
+      "_block": "text",
+      "text": "#### 91. 官方课程及拓展资料"
+    },
+    {
+      "_block": "text",
+      "text": "官方第1章（课程系列的第二章，位于第0章之后）。以下链接可直接打开；示例数值均为教学假设，代码未在读者环境实跑。"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/1"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/2"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/3"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/4"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/5"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/6"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/7"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/8"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/9"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/learn/llm-course/chapter1/10"
+    },
+    {
+      "_block": "text",
+      "text": "https://huggingface.co/docs/transformers/main_classes/pipelines"
+    },
+    {
+      "_block": "text",
+      "text": "https://www.gradio.app/guides"
+    },
+    {
+      "_block": "text",
+      "text": "https://jalammar.github.io/illustrated-transformer/"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/1706.03762"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2104.09864"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2106.09685"
+    },
+    {
+      "_block": "text",
+      "text": "https://arxiv.org/abs/2305.14314"
+    },
+    {
+      "_block": "text",
+      "text": "https://pytorch.org/tutorials/"
     }
   ],
   "published": true,
