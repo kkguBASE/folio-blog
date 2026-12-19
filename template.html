@@ -256,6 +256,19 @@ body.dark[data-season="春"]{--accent:#bfcc9c}body.dark[data-season="夏"]{--acc
 #seasonHero.season-art-ready .hero-illustration{display:none}#seasonHero.season-art-ready .hero-copy{position:absolute;inset:auto 10px 10px auto;width:auto;padding:0}#seasonHero.season-art-ready .hero-copy>span,#seasonHero.season-art-ready .hero-copy>h2,#seasonHero.season-art-ready .hero-copy>p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #seasonHero.season-art-ready .hero-read{background:#f2e7cddf;color:#443d30;min-height:34px;border:1px solid #b5a584;border-radius:5px;box-shadow:0 2px 8px #312a2020}body.dark #seasonHero.season-art-ready{background-color:#30362b;background-blend-mode:normal}body.dark #seasonHero.season-art-ready .hero-read{background:#2e392ce8;color:#eee7d5;border-color:#a0a58b}
 @media(max-width:365px){.season-switch-label{font-size:9px;letter-spacing:0}.season-options{gap:0}.season-options button{min-width:30px;font-size:12px;padding:6px 4px}}
+.reading .body .folio-article-toc{margin:0 0 2em;padding:16px 18px;border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:5px;background:var(--panel);font:14px/1.55 var(--sans);color:var(--ink)}
+.folio-toc-title{font:600 18px/1.5 var(--serif);letter-spacing:.05em;color:var(--accent)}
+.folio-toc-note{color:var(--muted);font-size:12px;margin:4px 0 12px}
+.folio-toc-list,.folio-toc-sub{list-style:none;padding:0;margin:0}
+.folio-toc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.folio-toc-list>li{border-top:1px solid var(--line);padding:6px 0;min-width:0}
+.folio-toc-chapter,.folio-toc-item{display:block;overflow-wrap:anywhere;padding:5px 0;color:var(--ink);text-decoration:none}
+.folio-toc-chapter{font-weight:650;min-height:32px}.folio-toc-item{font-size:13px;min-height:30px}
+.folio-article-toc a:hover,.folio-article-toc a:focus-visible{color:var(--accent);text-decoration:underline}
+.folio-article-toc summary{cursor:pointer;color:var(--muted);font-size:12px;padding:4px 0;min-height:28px}
+.folio-toc-sub{padding:3px 0 3px 10px;border-left:1px solid var(--line);margin:4px 0}
+.reader-tools .folio-toc-return{font:600 12px/1 var(--sans);color:var(--accent);width:44px}
+@media(max-width:600px){.reading .body .folio-article-toc{padding:12px 14px}.folio-toc-list{grid-template-columns:minmax(0,1fr)}.folio-toc-chapter{min-height:40px}.folio-toc-item{min-height:38px}}
 </style><link rel="stylesheet" href="/folio-extra.css?v=seasons3"><script>try{const d=localStorage.getItem('folio-dark')==='1';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch{}</script></head><body><script>document.body.classList.toggle('dark',document.documentElement.classList.contains('dark'));</script><div class="wrap"><header class="masthead"><div class="brand"><button class="icon-button" id="menuToggle" aria-label="打开侧边菜单" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><button id="brandHome" class="brand-home" aria-label="返回首页"><h1>折页 <i>Folio</i><span class="sprig" aria-hidden="true">❧</span></h1><p>— 生活 · 阅读 · 旅行 · 记录 —</p></button><div class="header-actions"><button class="icon-button theme-button" id="theme" aria-label="切换夜读模式"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.3A9 9 0 0 1 8.7 3.8 9 9 0 1 0 20.2 15.3Z"/></svg></button><button class="icon-button" id="searchToggle" aria-label="全站搜索" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div></div></header>
 <main id="mainContent"><section id="searchbox" class="searchbox"><input id="search" type="search" placeholder="搜索标题、正文或分类…" aria-label="搜索文章" autocomplete="off"><button id="clearSearch">取消</button></section>
 <section id="feature"><div class="hero" id="seasonHero"><div class="hero-illustration" id="heroArt"></div><div class="hero-copy"><span id="seasonLabel" class="season-label">WINTER JOURNAL</span><h2 id="heroTitle">冬 · 十二月手记</h2><p id="heroDesc">在缓慢的车轮声里，<br>把日常留在身后，<br>去遇见更广阔的风景。</p></div><div id="seasonMotion" class="season-motion" aria-hidden="true"></div></div><div class="season-switch" role="group" aria-label="四季主题"><div class="season-options"><button type="button" data-choice="春"><span>春</span><small>SPRING</small></button><button type="button" data-choice="夏"><span>夏</span><small>SUMMER</small></button><button type="button" data-choice="秋"><span>秋</span><small>AUTUMN</small></button><button type="button" data-choice="冬"><span>冬</span><small>WINTER</small></button></div></div></section>
@@ -418,7 +431,45 @@ let fontStep=0;try{fontStep=Number(localStorage.getItem('folio-font'))||0}catch{
 const folioRoman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function updateFolioEdition(){const i=view==='category'?categories.findIndex(c=>c[0]===active)+1:({home:0,archive:7,moments:8,radio:9,capsules:10,museum:11,terminal:12,about:13,search:14}[view]??0);$('folioEdition').textContent='VOL. '+(folioRoman[i]||String(i+1))+' · '+String(i+1).padStart(2,'0')}
 function progress(){const d=$('reader');const max=d.scrollHeight-d.clientHeight;$('progressBar').style.width=(max>0?Math.min(100,Math.max(0,d.scrollTop/max*100)):100)+'%'}
-function openArticle(p){lastOpener=document.activeElement;$('articleCategory').textContent=p.cat;$('articleTitle').textContent=p.title;$('articleDate').textContent=p.date+(p.author?' · '+p.author:'')+' · '+p.mins+' 分钟阅读';$('articleArt').innerHTML=cover(p);$('articleBody').replaceChildren(...renderBody(p.body),...renderSections(p.sections));const pidx=posts.indexOf(p)+1;const ci=categories.findIndex(c=>c[0]===p.cat)+1;$('articleFolioPage').textContent='VOL. '+(folioRoman[ci]||'I')+' · P. '+String(Math.max(1,pidx)).padStart(3,'0');applyFont();if(!$('reader').open)$('reader').showModal();$('reader').scrollTop=0;requestAnimationFrame(progress)}
+function setupHandbookToc(p,body){
+  document.getElementById('folioTocReturn')?.remove();
+  if(p.title!=='AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念')return;
+  const reader=document.getElementById('reader');
+  const headings=[...body.querySelectorAll(':scope > h3, :scope > h4')];
+  const groups=[];
+  for(const heading of headings){
+    if(heading.tagName==='H3')groups.push({heading,children:[]});
+    else if(groups.length&&/^\d{2}\.\s/.test(heading.textContent))groups[groups.length-1].children.push(heading);
+  }
+  if(!groups.length)return;
+  const nav=document.createElement('nav');nav.className='folio-article-toc';nav.id='folioArticleToc';nav.setAttribute('aria-label','文章目录');nav.tabIndex=-1;
+  const title=document.createElement('div');title.className='folio-toc-title';title.textContent='目录 · CONTENTS';nav.append(title);
+  const note=document.createElement('div');note.className='folio-toc-note';note.textContent=groups.length+' 章 / '+groups.reduce((n,g)=>n+g.children.length,0)+' 个核心概念 · 点击标题跳转，展开查看细目';nav.append(note);
+  function jump(target){
+    target.tabIndex=-1;target.focus({preventScroll:true});
+    const offset=(reader.querySelector('.dialog-head')?.offsetHeight||0)+(reader.querySelector('.reading-progress')?.offsetHeight||0)+14;
+    const top=reader.scrollTop+target.getBoundingClientRect().top-reader.getBoundingClientRect().top-reader.clientTop-offset;
+    reader.scrollTo({top:Math.max(0,top),behavior:'instant'});
+  }
+  function link(target,id,kind){
+    target.id=id;const a=document.createElement('a');a.className=kind;a.href='#'+id;a.textContent=target.textContent;
+    a.addEventListener('click',e=>{e.preventDefault();jump(target)});return a;
+  }
+  const list=document.createElement('ol');list.className='folio-toc-list';
+  groups.forEach((g,i)=>{
+    const li=document.createElement('li');li.append(link(g.heading,'folio-toc-chapter-'+(i+1),'folio-toc-chapter'));
+    if(g.children.length){
+      const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='展开 '+g.children.length+' 个概念';details.append(summary);
+      const sub=document.createElement('ol');sub.className='folio-toc-sub';
+      g.children.forEach((h,j)=>{const item=document.createElement('li');item.append(link(h,'folio-toc-chapter-'+(i+1)+'-item-'+(j+1),'folio-toc-item'));sub.append(item)});
+      details.append(sub);li.append(details);
+    }
+    list.append(li);
+  });
+  nav.append(list);body.prepend(nav);
+  const back=document.createElement('button');back.id='folioTocReturn';back.className='folio-toc-return';back.type='button';back.textContent='目录';back.setAttribute('aria-label','返回文章目录');back.addEventListener('click',()=>jump(nav));reader.querySelector('.reader-tools')?.prepend(back);
+}
+function openArticle(p){lastOpener=document.activeElement;$('articleCategory').textContent=p.cat;$('articleTitle').textContent=p.title;$('articleDate').textContent=p.date+(p.author?' · '+p.author:'')+' · '+p.mins+' 分钟阅读';$('articleArt').innerHTML=cover(p);$('articleBody').replaceChildren(...renderBody(p.body),...renderSections(p.sections));setupHandbookToc(p,$('articleBody'));const pidx=posts.indexOf(p)+1;const ci=categories.findIndex(c=>c[0]===p.cat)+1;$('articleFolioPage').textContent='VOL. '+(folioRoman[ci]||'I')+' · P. '+String(Math.max(1,pidx)).padStart(3,'0');applyFont();if(!$('reader').open)$('reader').showModal();$('reader').scrollTop=0;requestAnimationFrame(progress)}
 $('reader').addEventListener('scroll',progress,{passive:true});$('reader').addEventListener('load',progress,true);$('closeReader').onclick=()=>$('reader').close();$('reader').addEventListener('close',()=>{$('reader').querySelectorAll('video').forEach(v=>v.pause());if(lastOpener?.isConnected)lastOpener.focus({preventScroll:true})});
 const state=readHash();navigate(state.view,state.active,{history:false,scroll:false,focus:false});
 const coverProbe=new Image();coverProbe.onload=()=>{coverSheetReady=true;$('drawerArt').innerHTML=art('旅游');render(false)};coverProbe.src=coverSheet;
