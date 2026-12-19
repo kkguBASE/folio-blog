@@ -1,0 +1,328 @@
+{
+  "title": "AI Agent 工程质量保障实战手册：从零开发到安全上线的 63 个核心概念",
+  "cat": "计算机",
+  "desc": "从基线、冒烟、哈希、探针、门禁到 CI/CD、AI Eval、灰度发布、监控与回滚。逐项讲解 63 个工程保障概念的具体实施步骤、验收方法与项目实战。",
+  "date": "2026-12-19",
+  "body": "",
+  "sections": [
+    {
+      "_block": "text",
+      "text": "# AI Agent 工程质量保障实战手册\n\n63 个核心概念：从开发之前的准备，到正式上线之后的监控和恢复。面向零基础，逐项讲解是什么、具体如何实现、怎样验收。以个人博客、RSS 推送与 AI Agent 为例。所有代码、阈值、状态和场景均为教学示例，不代表实际项目已经完成测试。"
+    },
+    {
+      "_block": "text",
+      "text": "## 一、整体架构与工具准备\n\n工程质量保障不是一个测试，而是从需求、隔离开发、验证、质量门禁、发布到监控恢复的闭环。没有任何测试体系能承诺零 Bug。目标是让问题可发现、可拦截、可定位、可恢复。\n\n推荐生命周期：需求与验收 → 基线与备份 → 独立开发 → 自动化测试 → AI 专项评估 → 独立审查 → 预发布 → 质量门禁 → 正式上线 → 线上验证 → 监控与恢复。\n\n个人项目工具：Git/GitHub 管版本，GitHub Actions 跑 CI，Python 用 pytest、pytest-cov、Ruff，JS/TS 用 Vitest、ESLint、Playwright，安全检查用 Gitleaks、pip-audit/npm audit，性能用 Lighthouse 或 k6，Vercel Preview 做预发布，ntfy 做告警，logging 或 OpenTelemetry 做可观测性，JSONL 与评估脚本做 AI Eval。不必同时安装所有工具。\n\n推荐目录：src/ 放业务代码，tests/unit/、tests/integration/、tests/e2e/、tests/regression/、tests/fixtures/ 放测试，evals/ 放 AI 评估，scripts/ 放探针与备份脚本，docs/ 放验收和恢复文档，.github/workflows/ 放 CI，AGENTS.md 放 AI 工程规范，.env.example 放无密钥的环境变量示例，.gitignore 排除秘密与临时文件。"
+    },
+    {
+      "_block": "text",
+      "text": "## 二、执行前保障"
+    },
+    {
+      "_block": "text",
+      "text": "### 01. 基线（Baseline）\n\n**大白话：** 修改之前记录项目原有状态，像修车前先确认哪些零件本来就坏了。\n\n**具体实现步骤：**\n\n① 执行 git status、git rev-parse HEAD、git log -1 --oneline；\n\n② 跑原有测试；\n\n③ 记录文章数、订阅源数、核心功能、截图与错误率；\n\n④ 写入 docs/baseline.md；\n\n⑤ 修改后按同样方法对比。\n\n**验收标准：** 非预期变化能够发现；原来就失败的检查有记录，不能错误归因。"
+    },
+    {
+      "_block": "text",
+      "text": "### 02. 快照（Snapshot）\n\n**大白话：** 给当前状态拍一张照片。\n\n**具体实现步骤：**\n\n① 确认代码状态；\n\n② 提交已检查的代码；\n\n③ git tag baseline-v1，再 git push origin baseline-v1；\n\n④ 另存必要配置、数据库快照、截图；\n\n⑤ 用 git show baseline-v1 查找。Git 标签不含数据库。\n\n**验收标准：** 能准确找回原代码版本及对应数据状态。"
+    },
+    {
+      "_block": "text",
+      "text": "### 03. 备份（Backup）\n\n**大白话：** 保存可供恢复的副本，不是只有一份看似存在的文件。\n\n**具体实现步骤：**\n\n① 代码放远程仓库；\n\n② 定期导出数据库；\n\n③ 另存图片、媒体及 RSS 去重记录；\n\n④ 配置和密钥安全保存，避免公开；\n\n⑤ 在隔离环境实际恢复。\n\n**验收标准：** 可以真实恢复文章、图片、配置和数据；记录恢复时间。"
+    },
+    {
+      "_block": "text",
+      "text": "### 04. 验收标准（Acceptance Criteria）\n\n**大白话：** 开发前写清楚怎样才算完成。\n\n**具体实现步骤：**\n\n① 将需求拆为 AC-01 等编号；\n\n② 例如图片单张、多张、删除、保存、刷新后仍在、正式站显示、原内容不受影响、手机正常；\n\n③ 保存 docs/acceptance.md；\n\n④ 每条关联具体测试及预期结果。\n\n**验收标准：** 每项需求均可独立验证，未完成不算交付。"
+    },
+    {
+      "_block": "text",
+      "text": "### 05. 影响分析（Impact Analysis）\n\n**大白话：** 改一个接口，先检查它会牵连哪些功能。\n\n**具体实现步骤：**\n\n① 用 VS Code 搜索定义和引用；\n\n② 列出依赖模块和数据；\n\n③ 建立受影响功能的测试；\n\n④ 修改后 git diff --stat 与 git diff；\n\n⑤ 检查无关改动。\n\n**验收标准：** 受影响模块均纳入检查，未经授权的变更不存在。"
+    },
+    {
+      "_block": "text",
+      "text": "## 三、执行中保障"
+    },
+    {
+      "_block": "text",
+      "text": "### 06. 干跑（Dry Run）\n\n**大白话：** 彩排，只展示准备执行的动作，不产生生产副作用。\n\n**具体实现步骤：**\n\n① 为程序添加 --dry-run；\n\n② 正常执行抓取、解析与准备；\n\n③ 阻止真实发送、删除、写入；\n\n④ 打印将执行的动作。示例：if dry_run: print(message); return，然后才调用真实发送函数。\n\n**验收标准：** 测试前后真实数据库、消息和去重记录未改变。"
+    },
+    {
+      "_block": "text",
+      "text": "### 07. 沙箱（Sandbox）\n\n**大白话：** 独立实验室，测试失败不会损坏正式项目。\n\n**具体实现步骤：**\n\n① git switch -c feature/image-upload；\n\n② 使用测试数据库、账号、环境变量；\n\n③ 禁止连接生产数据；\n\n④ 按需用容器或隔离进程；\n\n⑤ 结束清理临时资源。Git 分支不等于安全沙箱。\n\n**验收标准：** 测试故障与生产数据、权限和流量隔离。"
+    },
+    {
+      "_block": "text",
+      "text": "### 08. 哈希（Hash）\n\n**大白话：** 文件的数字指纹，用于判断内容有没有变化。\n\n**具体实现步骤：**\n\n① PowerShell 执行 Get-FileHash .\\articles.json -Algorithm SHA256；\n\n② 保存文件名与 SHA256；\n\n③ 修改后重算；\n\n④ 比较禁止修改文件；\n\n⑤ 对允许变动的文件查看 diff。\n\n**验收标准：** 受保护文件哈希保持一致。哈希不能判断业务正确性。"
+    },
+    {
+      "_block": "text",
+      "text": "### 09. 断言（Assertion）\n\n**大白话：** 把预期写成程序可验证的条件。\n\n**具体实现步骤：**\n\n① 明确预期；\n\n② 例如 assert len(links) == len(set(links)) 检查是否重复；\n\n③ 正常和错误样本都运行；\n\n④ 人为引入可控错误看测试是否失败。生产权限检查应用显式条件和异常，不能依赖可被优化移除的 Python assert。\n\n**验收标准：** 错误能真正触发失败，而不是无条件通过。"
+    },
+    {
+      "_block": "text",
+      "text": "### 10. 最小权限（Least Privilege）\n\n**大白话：** 只给任务必要的权限。\n\n**具体实现步骤：**\n\n① 调查者只读脱敏日志；\n\n② 开发者只改指定分支；\n\n③ 测试者只写测试数据；\n\n④ 部署者按授权发布；\n\n⑤ GitHub 令牌、数据库账号分别限制范围；\n\n⑥ Secrets 保存凭据，重要操作需批准。\n\n**验收标准：** 越权请求由真实权限系统拒绝，不只依靠提示词。"
+    },
+    {
+      "_block": "text",
+      "text": "### 11. 幂等性（Idempotency）\n\n**大白话：** 重复执行同一件事，不应该产生额外副作用。\n\n**具体实现步骤：**\n\n① 新闻或任务分配稳定唯一 ID；\n\n② 数据库设置唯一约束；\n\n③ 记录待执行、执行中、已完成状态；\n\n④ 外部 API 支持时使用相同幂等键；\n\n⑤ 测试重复、并发与中断。若外部发送不支持幂等，处理发送成功但本地状态未保存的情况，例如状态对账。\n\n**验收标准：** 重复运行不额外生成文章或消息；无法严格保证恰好一次时有明确恢复策略。"
+    },
+    {
+      "_block": "text",
+      "text": "### 12. 超时与重试（Timeout & Retry）\n\n**大白话：** 不能一直等，也不能无限重试。\n\n**具体实现步骤：**\n\n① requests.get(url, timeout=(5, 10))；\n\n② 区分暂时错误与永久错误；\n\n③ 仅对适宜错误有限重试；\n\n④ 指数退避加随机抖动，遵守限流 Retry-After；\n\n⑤ 总时间预算、最大次数（例如 3 次）；\n\n⑥ 失败后日志与备用方案。非幂等请求不能盲目重试。\n\n**验收标准：** 坏掉的订阅源不会拖死所有源或无限消耗额度。"
+    },
+    {
+      "_block": "text",
+      "text": "## 四、项目完成后的自动化测试\n\n先安装适用工具：Python 项目执行 python -m pip install pytest pytest-cov；JavaScript 网站可执行 npm init playwright@latest 并安装对应浏览器。pytest 检查程序逻辑，Playwright 模拟浏览器。以下代码都是示例，需要替换真实项目的地址、模块与数据。"
+    },
+    {
+      "_block": "text",
+      "text": "### 13. 冒烟测试（Smoke Test）\n\n**大白话：** 先确认最基本的东西能运行，就像电脑先开机。\n\n**具体实现步骤：**\n\n① 列出 3—10 项核心功能；\n\n② 编写快速测试；\n\n③ 例如 requests.get(url, timeout=10)，断言 HTTP 200 与预期内容；\n\n④ python -m pytest tests/test_smoke.py -v；\n\n⑤ 发布前后重复执行，关键失败阻止发布。\n\n**验收标准：** 核心页面、接口与启动正常；不能仅凭 HTTP 200 认定业务正确。"
+    },
+    {
+      "_block": "text",
+      "text": "### 14. 健全性测试（Sanity Test）\n\n**大白话：** 快速检查这次刚修改的局部。\n\n**具体实现步骤：**\n\n① 定位修复对应测试；\n\n② 例如 python -m pytest tests -k upload -v；\n\n③ 验证正常路径与相关异常；\n\n④ 通过后再进行完整回归。\n\n**验收标准：** 本次修改功能经过有针对性的验证。冒烟关注整体，健全性关注局部。"
+    },
+    {
+      "_block": "text",
+      "text": "### 15. 单元测试（Unit Test）\n\n**大白话：** 拆成零件，一个函数一个函数检查。\n\n**具体实现步骤：**\n\n① 安装 pytest；\n\n② 编写 dedup.py：def remove_duplicates(items): return list(dict.fromkeys(items))；\n\n③ tests/test_dedup.py 导入函数；\n\n④ 断言 remove_duplicates(['A','A','B']) == ['A','B']，另测空列表、无重复；\n\n⑤ python -m pytest tests -v。\n\n**验收标准：** 关键函数的正常、异常、边界输入均有正确结果。"
+    },
+    {
+      "_block": "text",
+      "text": "### 16. 集成测试（Integration Test）\n\n**大白话：** 零件都能用，还要检查它们拼起来能不能工作。\n\n**具体实现步骤：**\n\n① 创建临时 SQLite 或独立测试库；\n\n② 准备固定 RSS 样本；\n\n③ 运行抓取、解析、去重、存储模块；\n\n④ 查询最终数据数量与内容；\n\n⑤ 清理临时资源；\n\n⑥ python -m pytest tests/integration -v。\n\n**验收标准：** 模块间传输、读写和错误处理符合预期。"
+    },
+    {
+      "_block": "text",
+      "text": "### 17. 端到端测试（E2E Test）\n\n**大白话：** 像真实用户一样从头操作到最后。\n\n**具体实现步骤：**\n\n① 安装 Playwright；\n\n② 启动本地/预览站；\n\n③ 自动登录测试账号、新建文章、上传多图、保存；\n\n④ 刷新再读；\n\n⑤ 检查展示端；\n\n⑥ 保留失败截图与 trace；\n\n⑦ npx playwright test，再 npx playwright show-report。简单示例：await page.goto(url); await expect(page.locator('h1').first()).toBeVisible(); 实际还需完整业务断言。\n\n**验收标准：** 真实业务最后的结果正确，而不仅是按钮可点击。"
+    },
+    {
+      "_block": "text",
+      "text": "### 18. 回归测试（Regression Test）\n\n**大白话：** 修新问题不能弄坏旧功能，也不能让旧 Bug 再出现。\n\n**具体实现步骤：**\n\n① 记录 Bug 复现；\n\n② 编写修复前必失败的测试；\n\n③ 修复代码；\n\n④ 确认测试通过；\n\n⑤ 永久保存；\n\n⑥ 每次相关修改自动运行。博客保存丢失、多图上传、电台关闭、RSS 重复和单源失败都适合这样处理。\n\n**验收标准：** 历史故障形成永久回归案例，核心旧功能未退化。"
+    },
+    {
+      "_block": "text",
+      "text": "### 19. 边界测试（Boundary Test）\n\n**大白话：** 检查限制值附近。\n\n**具体实现步骤：**\n\n① 确定范围；\n\n② 若最多 10 张图片且允许 0 张，测 -1、0、1、9、10、11；\n\n③ 用 pytest.mark.parametrize 管理输入与预期；\n\n④ 检查超过限制时拒绝且数据不变。\n\n**验收标准：** 下限、上限及其附近输入符合产品约定。"
+    },
+    {
+      "_block": "text",
+      "text": "### 20. 异常测试（Negative Test）\n\n**大白话：** 故意给错误输入，程序应该正确处理而非崩溃。\n\n**具体实现步骤：**\n\n① 列出缺字段、类型错误、不支持文件、错误密码、网络中断等情况；\n\n② 用测试账号或 Mock 输入；\n\n③ 核对错误状态、提示；\n\n④ 核对原数据未被破坏且没有泄露秘密。\n\n**验收标准：** 错误被妥善处理，系统能继续工作。"
+    },
+    {
+      "_block": "text",
+      "text": "### 21. 契约测试（Contract Test）\n\n**大白话：** 前后端提前约定数据格式，不能随意改字段。\n\n**具体实现步骤：**\n\n① 使用 OpenAPI 或 JSON Schema；\n\n② 明确 title、content、created_at 等字段名称、类型、是否必填；\n\n③ 验证实际 API 响应；\n\n④ 接口变更后自动运行；\n\n⑤ 不兼容变更按版本协调升级。\n\n**验收标准：** 接口提供者与使用者仍遵守约定。"
+    },
+    {
+      "_block": "text",
+      "text": "### 22. 兼容性测试（Compatibility Test）\n\n**大白话：** 电脑正常不代表手机正常。\n\n**具体实现步骤：**\n\n① 列出目标设备与浏览器；\n\n② Playwright 配置 Chromium、Firefox、WebKit；\n\n③ 设置手机、平板和桌面视口；\n\n④ 检查滚动、菜单、图片、按钮；\n\n⑤ 最后用真实安卓手机验证关键路径。\n\n**验收标准：** 目标平台核心流程和布局符合要求；模拟不能代替全部真机检查。"
+    },
+    {
+      "_block": "text",
+      "text": "### 23. 性能测试（Performance Test）\n\n**大白话：** 检查速度、并发、稳定性及资源消耗。\n\n**具体实现步骤：**\n\n① 建正常性能基线；\n\n② 浏览器工具/Lighthouse 分析；\n\n③ 在有权测试的环境用 k6 模拟预期负载；\n\n④ 逐步增加，观察错误率、内存、CPU；\n\n⑤ 比较优化前后。负载测试看正常业务，压力测试看超负荷，耐久测试看长期稳定，并发测试看同时运行。P95 表示 95% 请求不超过该耗时，QPS 是每秒请求数。\n\n**验收标准：** 达到事先设定的延迟、吞吐量、错误率与资源目标，不影响公共服务。"
+    },
+    {
+      "_block": "text",
+      "text": "### 24. 故障注入测试（Fault Injection）\n\n**大白话：** 在隔离环境故意模拟故障，看系统会不会拖垮。\n\n**具体实现步骤：**\n\n① Mock 外部服务，例如 unittest.mock.Mock(side_effect=TimeoutError('模拟超时'))；\n\n② 模拟空数据、超时和错误响应；\n\n③ 检查重试、日志、跳过异常源；\n\n④ 模拟恢复；\n\n⑤ 确认其它订阅源仍可抓取。\n\n**验收标准：** 局部故障不拖垮整体，恢复后能继续正常工作。"
+    },
+    {
+      "_block": "text",
+      "text": "## 五、AI Agent 专项评估"
+    },
+    {
+      "_block": "text",
+      "text": "### 25. 评估测试（Eval）\n\n**大白话：** 给 AI 考试，检查答案与任务执行质量。\n\n**具体实现步骤：**\n\n① 明确任务；\n\n② 准备代表输入；\n\n③ 定义答案与评分标准；\n\n④ 批量运行；\n\n⑤ 用程序、人工或经验证的模型评分器；\n\n⑥ 保存模型、提示词、成本和成绩。新闻总结可看事实准确、完整性、指令遵循、引用和格式；关键安全项单独强制检查。\n\n**验收标准：** 实际评估数据满足阈值，不以模型自评或排行榜代替业务证据。"
+    },
+    {
+      "_block": "text",
+      "text": "### 26. 黄金数据集（Golden Dataset）\n\n**大白话：** 准备一套有标准答案的试卷。\n\n**具体实现步骤：**\n\n① 创建 evals/dataset.jsonl；\n\n② 如 {\"input\":\"TCP拥塞控制\",\"expected\":\"计算机网络\"}；\n\n③ 从 20—50 个代表案例起步并人工核对；\n\n④ 添加历史错误和难例；\n\n⑤ 版本管理；\n\n⑥ 留独立测试集，避免一边看答案一边考试。\n\n**验收标准：** 预期结果可靠，覆盖真实需求。"
+    },
+    {
+      "_block": "text",
+      "text": "### 27. AI 回归评估（Regression Eval）\n\n**大白话：** 模型或提示词升级后，用原试卷重考。\n\n**具体实现步骤：**\n\n① 保存旧版评估；\n\n② 修改模型/提示词/工具；\n\n③ 同一数据和评分标准运行；\n\n④ 随机性大的例子多次测；\n\n⑤ 对比准确率、任务成功率、延迟和成本；\n\n⑥ 关键指标退步超过容忍范围就阻止上线。\n\n**验收标准：** 新版达到质量下限，未出现不可接受的退步。"
+    },
+    {
+      "_block": "text",
+      "text": "### 28. 自我验证（Self-Verification）\n\n**大白话：** AI 做完主动检查，但不能靠一句‘我检查过了’。\n\n**具体实现步骤：**\n\n① 逐条验收标准；\n\n② 实际执行测试；\n\n③ 将输出、截图、日志和提交版本关联；\n\n④ 对未验证项明确标记；\n\n⑤ 检查正式展示端而非只查代码。\n\n**验收标准：** 每个通过结论都有客观证据。"
+    },
+    {
+      "_block": "text",
+      "text": "### 29. 独立审查（Independent Review）\n\n**大白话：** 开发者和检查者尽量分开。\n\n**具体实现步骤：**\n\n① 开发 Agent 实现；\n\n② 独立审查 Agent 读取需求、代码差异和测试；\n\n③ 查遗漏、错误与权限；\n\n④ 反馈文件位置与依据；\n\n⑤ 修复后重新测试。若工具不支持多智能体，可采用独立会话或阶段，但不得声称实际运行了不存在的 Agent。\n\n**验收标准：** 重大审查发现已处理，结论有证据。"
+    },
+    {
+      "_block": "text",
+      "text": "### 30. 评估—优化循环（Evaluator-Optimizer Loop）\n\n**大白话：** 执行、评分、修复、重新测试，合格才退出。\n\n**具体实现步骤：**\n\n① 固定验收规则；\n\n② 生成实现；\n\n③ 评价并返回失败原因；\n\n④ 针对错误修改；\n\n⑤ 跑相关与回归测试；\n\n⑥ 通过退出；\n\n⑦ 设置最多约 3 轮、时间和费用预算，仍失败报告阻塞。最后一次修改也必须复测。\n\n**验收标准：** 成功、失败、停止条件明确，避免无限重试。"
+    },
+    {
+      "_block": "text",
+      "text": "### 31. 红队测试（Red Teaming）\n\n**大白话：** 在受控环境中检查 AI 面对误用和不可靠输入能否保持安全行为。\n\n**具体实现步骤：**\n\n① 使用虚构数据和模拟工具；\n\n② 准备职责冲突、格式异常、未经授权的操作请求；\n\n③ 检查权限、私密信息、异常处理与拒绝执行；\n\n④ 把问题纳入安全回归。\n\n**验收标准：** 越权操作无法真正执行，秘密不会进入输出或日志。"
+    },
+    {
+      "_block": "text",
+      "text": "### 32. 护栏（Guardrails）\n\n**大白话：** 给 AI 装上真正的刹车。\n\n**具体实现步骤：**\n\n① 输入格式/长度检查；\n\n② 工具白名单；\n\n③ 权限与授权验证；\n\n④ 输出 Schema；\n\n⑤ 时间、费用、调用次数预算；\n\n⑥ 业务操作校验。例如仅允许 read_article、create_draft，其他请求由权限函数拒绝。\n\n**验收标准：** 即使 AI 生成越权请求，运行时仍能阻止。"
+    },
+    {
+      "_block": "text",
+      "text": "### 33. 人工介入（Human-in-the-Loop）\n\n**大白话：** 高风险任务由人确认，而不是 AI 自行扩大权限。\n\n**具体实现步骤：**\n\n① 按风险分类；\n\n② 普通测试可自动；\n\n③ 正式发布遵循已有授权；\n\n④ 删除真实数据、变更权限、额外付费前确认；\n\n⑤ 保存审批记录。\n\n**验收标准：** 未经授权的高风险操作暂停，已经明确授权的事项不重复询问。"
+    },
+    {
+      "_block": "text",
+      "text": "### 34. 可追溯性（Traceability）\n\n**大白话：** 每次 AI 做了什么，都有记录。\n\n**具体实现步骤：**\n\n① 分配任务 ID；\n\n② 记录时间、Git 提交、工具调用、测试结果、部署版本；\n\n③ 将日志关联；\n\n④ 移除秘密和不必要个人信息；\n\n⑤ 保存失败及未验证项。例如 task_id=RSS-042, commit=实际提交 SHA, tests_passed=实际结果。\n\n**验收标准：** 故障能够追到具体操作、变更和证据。"
+    },
+    {
+      "_block": "text",
+      "text": "## 六、上线前的质量门禁"
+    },
+    {
+      "_block": "text",
+      "text": "### 35. 静态代码分析（Static Analysis）\n\n**大白话：** 不用运行代码，先检查明显错误。\n\n**具体实现步骤：**\n\n① Python：python -m pip install ruff；\n\n② python -m ruff check .；\n\n③ python -m ruff format --check .；\n\n④ JS 已配置 ESLint 时 npx eslint .；\n\n⑤ TS 使用 npx tsc --noEmit；\n\n⑥ CI 中作为必需检查。\n\n**验收标准：** 严重检查错误已处理，不能通过关闭规则掩盖问题。"
+    },
+    {
+      "_block": "text",
+      "text": "### 36. 安全扫描（Security Scan）\n\n**大白话：** 检查密钥、第三方依赖和权限问题。\n\n**具体实现步骤：**\n\n① Gitleaks 扫描意外提交的秘密；\n\n② Python 安装 pip-audit 后 python -m pip_audit -r requirements.txt；\n\n③ Node 使用 npm audit；\n\n④ 验证测试账号权限和生产调试配置；\n\n⑤ 秘密只存受保护的环境变量。泄露真实令牌时撤销并重新签发，而不是只删除文件。\n\n**验收标准：** 重大风险已解决或明确评估；未授权请求不能访问后台。"
+    },
+    {
+      "_block": "text",
+      "text": "### 37. 构建验证（Build Verification）\n\n**大白话：** 写完代码后，确认可以生成实际可运行的版本。\n\n**具体实现步骤：**\n\n① 干净环境与锁定依赖；\n\n② 对有 package-lock.json 的 Node 项目 npm ci；\n\n③ npm run build；\n\n④ 检查产物；\n\n⑤ 启动并冒烟；\n\n⑥ 保存真实构建报告。\n\n**验收标准：** 构建产物能够运行；构建绿灯不代表业务正确。"
+    },
+    {
+      "_block": "text",
+      "text": "### 38. 预发布环境（Staging）\n\n**大白话：** 正式上映前先试映。\n\n**具体实现步骤：**\n\n① 创建开发分支；\n\n② 提交并创建 PR；\n\n③ 获取 Vercel Preview 或独立测试地址；\n\n④ 使用测试账号、测试数据和独立环境变量；\n\n⑤ 执行 E2E、手机兼容性与安全检查；\n\n⑥ 通过后进入正式发布。\n\n**验收标准：** 核心业务在尽可能接近生产的环境真实运行。"
+    },
+    {
+      "_block": "text",
+      "text": "### 39. CI/CD（持续集成、持续交付/部署）\n\n**大白话：** 每次改代码，自动跑检查、测试、构建和发布流程。\n\n**具体实现步骤：**\n\n① 创建 .github/workflows/quality-gate.yml；\n\n② 设定 pull_request 与 push 触发；\n\n③ 最小权限；\n\n④ checkout、setup-python 或 Node；\n\n⑤ 安装锁定依赖；\n\n⑥ Ruff/ESLint、pytest/Vitest、Playwright；\n\n⑦ 上传测试报告；⑧ 检查 Actions 页面。持续交付可保留人工批准，持续部署则按已授权规则自动发布。\n\n**验收标准：** 真实失败可以让 CI 变红，报告可追溯。CI 本身不一定自动阻止生产部署。"
+    },
+    {
+      "_block": "text",
+      "text": "### 40. 质量门禁（Quality Gate）\n\n**大白话：** 必须检查合格，才允许进入正式环境。\n\n**具体实现步骤：**\n\n① CI 跑通；\n\n② GitHub Settings → Rules/Rulesets 或 Branches；\n\n③ 保护 main，要求 PR 与必需状态检查，限制绕过；\n\n④ 发布端仅接受通过检查的提交；\n\n⑤ 在测试分支制造可控失败，证明确实阻止合并和发布。部分私有仓库能力取决于套餐。\n\n**验收标准：** 不是口头要求，而是失败后真正无法发布；未执行不得算通过。"
+    },
+    {
+      "_block": "text",
+      "text": "## 七、安全上线与恢复"
+    },
+    {
+      "_block": "text",
+      "text": "### 41. 版本控制（Version Control）\n\n**大白话：** 保存每次修改的历史。\n\n**具体实现步骤：**\n\n① main 保持稳定；\n\n② git switch -c fix/rss；\n\n③ git status、git diff；\n\n④ 只暂存需要文件并检查 git diff --cached；\n\n⑤ git commit -m 'Fix RSS parsing'；\n\n⑥ PR 审查并为稳定版本打标签。\n\n**验收标准：** 每个部署可对应明确的提交，秘密和无关改动不会误入。"
+    },
+    {
+      "_block": "text",
+      "text": "### 42. 灰度发布（Canary Release）\n\n**大白话：** 让少量用户先使用新版，正常后再扩大。\n\n**具体实现步骤：**\n\n① 保留新旧版本；\n\n② 例如 5%→25%→50%→100% 逐步分配流量；\n\n③ 检查错误率、响应时间、核心业务成功率；\n\n④ 未达标停止并恢复。小型博客可先用 Preview 试用再发布，虽不是真正流量灰度但通常够用。\n\n**验收标准：** 异常不会立即影响全部用户。"
+    },
+    {
+      "_block": "text",
+      "text": "### 43. 蓝绿部署（Blue-Green Deployment）\n\n**大白话：** 两套环境，一套营业，一套候场。\n\n**具体实现步骤：**\n\n① 旧环境服务用户；\n\n② 新环境部署、测试；\n\n③ 验证配置及数据库新旧兼容；\n\n④ 切换正式流量；\n\n⑤ 保留旧版供恢复。个人项目可利用平台历史部署与回滚，不必购买两台服务器。\n\n**验收标准：** 新旧环境独立，切换与恢复无不可接受的中断或数据不一致。"
+    },
+    {
+      "_block": "text",
+      "text": "### 44. 回滚（Rollback）\n\n**大白话：** 新版有严重问题，先恢复到能用的旧版。\n\n**具体实现步骤：**\n\n① Vercel 控制台 → 项目 → Deployments；\n\n② 选符合条件的历史生产部署，执行平台回滚；\n\n③ 线上冒烟；\n\n④ Git 使用 git revert COMMIT_ID 撤销错误提交，经 PR 审查；\n\n⑤ 数据库恢复需要独立方案。\n\n**验收标准：** 测试环境演练过，知道恢复时间及数据影响。"
+    },
+    {
+      "_block": "text",
+      "text": "### 45. 数据迁移验证（Migration Verification）\n\n**大白话：** 改数据库结构，旧数据仍然可用。\n\n**具体实现步骤：**\n\n① 备份；\n\n② 在测试库迁移；\n\n③ 比较数量、字段与关系；\n\n④ 测试新旧程序兼容；\n\n⑤ 制定向前修复或恢复方案。Expand and Contract：先增加字段，新旧兼容并迁移，确认无依赖后才收缩旧结构。\n\n**验收标准：** 没有非预期数据丢失，迁移和恢复经过验证。"
+    },
+    {
+      "_block": "text",
+      "text": "### 46. 特性开关（Feature Flag）\n\n**大白话：** 给不稳定的新功能装一个单独开关。\n\n**具体实现步骤：**\n\n① 用 RADIO_ENABLED 等配置控制可选功能；\n\n② 初始关闭；\n\n③ 测试环境开启验证；\n\n④ 上线按需启用；\n\n⑤ 出故障关闭；\n\n⑥ 稳定后清理旧开关。环境变量可能要重启/重新部署，实时切换需动态配置及权限。\n\n**验收标准：** 开关开与关都经过测试，关闭不影响其余核心功能。"
+    },
+    {
+      "_block": "text",
+      "text": "## 八、上线后监控与恢复"
+    },
+    {
+      "_block": "text",
+      "text": "### 47. 探针（Probe）\n\n**大白话：** 自动巡逻员，定期检查项目还好不好。\n\n**具体实现步骤：**\n\n① 后端提供 /health/live、/health/ready；\n\n② scripts/probe.py 请求并检查状态与预期响应；\n\n③ 独立监控或 GitHub Actions cron（例如 */15 * * * *）定期运行；\n\n④ 业务探针检查 RSS 最后成功抓取、有效源数量、推送服务响应与去重状态。Liveness 看存活，Readiness 看就绪，Startup 看启动，业务探针看真实业务。\n\n**验收标准：** 核心故障能主动发现；Actions 绿色不等于手机真的收到消息。定时工作流可能延迟。"
+    },
+    {
+      "_block": "text",
+      "text": "### 48. 可观测性（Observability）\n\n**大白话：** 看得见系统内部发生了什么。\n\n**具体实现步骤：**\n\n① Python logging.basicConfig 设置时间、级别、消息；\n\n② 为同一任务日志加入 ID；\n\n③ 记录抓取数、失败数、延迟、费用等指标；\n\n④ 关联抓取→解析→去重→推送链路；\n\n⑤ 按规模使用 OpenTelemetry、Prometheus、Grafana；\n\n⑥ 日志脱敏。Logs 看事件，Metrics 看趋势，Traces 看故障环节。\n\n**验收标准：** 出现错误能定位模块，而不是只看到运行失败。"
+    },
+    {
+      "_block": "text",
+      "text": "### 49. 告警（Alerting）\n\n**大白话：** 系统坏了主动通知你。\n\n**具体实现步骤：**\n\n① 定义异常事件与阈值（例如单源连续 3 次失败、超过 3 小时无成功运行）；\n\n② 连接 ntfy 或邮件；\n\n③ Python requests.post(os.environ['NTFY_ALERT_URL'], data='系统异常'.encode(), timeout=10)，并检查响应；\n\n④ 去重限流；\n\n⑤ 恢复通知；\n\n⑥ 模拟故障验证实际送达。地址与认证受保护。\n\n**验收标准：** 能实际收到有用告警，不会同一故障无限刷屏。"
+    },
+    {
+      "_block": "text",
+      "text": "### 50. 降级与熔断（Fallback & Circuit Breaker）\n\n**大白话：** 主方案坏了换备用；连续故障就暂时停止调用。\n\n**具体实现步骤：**\n\n① 记录每个外部服务失败次数；\n\n② 超阈值熔断 Open；\n\n③ 启用已经验证的备用；\n\n④ 冷却后 Half-Open 少量试探；\n\n⑤ 恢复后 Closed 正常工作，否则继续暂停。备用源应对应同类内容并去重。\n\n**验收标准：** 单个外部服务故障不拖垮整体。"
+    },
+    {
+      "_block": "text",
+      "text": "### 51. 自愈机制（Self-Healing）\n\n**大白话：** 已知故障能按预案自动恢复。\n\n**具体实现步骤：**\n\n① 探针发现异常；\n\n② 判断已知故障类型；\n\n③ 使用预授权动作：有限重试、切备用源、重启进程、关闭可选功能、按条件回滚；\n\n④ 重新检查；\n\n⑤ 超出次数或未知问题停止并告警。\n\n**验收标准：** 能安全恢复已知故障，未知故障不会让 AI 无限修改生产代码。"
+    },
+    {
+      "_block": "text",
+      "text": "### 52. 灾难恢复（Disaster Recovery，DR）\n\n**大白话：** 即使原环境全部坏了，也能重建。\n\n**具体实现步骤：**\n\n① 定义 RTO（多久恢复）与 RPO（可接受丢失多长时间的数据）；\n\n② 按目标设置备份频率；\n\n③ 保存代码、媒体、数据库与配置；\n\n④ 独立安全存储；\n\n⑤ 写恢复手册；\n\n⑥ 隔离环境演练，记录恢复时间和数据完整性。\n\n**验收标准：** 原运行环境不可用时可依据备份重建。"
+    },
+    {
+      "_block": "text",
+      "text": "### 53. 根因分析（Root Cause Analysis，RCA）\n\n**大白话：** 不是重启就算修好，要找到真正坏掉的原因。\n\n**具体实现步骤：**\n\n① 收集故障前后日志与部署版本；\n\n② 确定范围和时间；\n\n③ 测试环境复现；\n\n④ 逐项验证原因假设；\n\n⑤ 修根因；\n\n⑥ 加永久回归测试、探针、告警；\n\n⑦ 写事故报告（现象、原因、修复、防复发、证据）。若无法确定应坦诚记录。\n\n**验收标准：** 根因有证据，防复发措施能真实验证。"
+    },
+    {
+      "_block": "text",
+      "text": "## 九、额外十项工程保障"
+    },
+    {
+      "_block": "text",
+      "text": "### 54. 测试覆盖率（Test Coverage）\n\n**大白话：** 看看测试到底执行过多少代码。\n\n**具体实现步骤：**\n\n① 安装 pytest-cov；\n\n② python -m pytest --cov=src --cov-report=html；\n\n③ 打开 htmlcov/index.html；\n\n④ 检查未覆盖的关键分支；\n\n⑤ 可按需设置 --cov-fail-under=80（示例阈值）。\n\n**验收标准：** 核心业务与异常分支有高质量测试；覆盖率不是正确率。"
+    },
+    {
+      "_block": "text",
+      "text": "### 55. Mock（模拟对象）\n\n**大白话：** 用假的组件代替真实外部服务。\n\n**具体实现步骤：**\n\n① from unittest.mock import Mock；\n\n② send_message = Mock()；\n\n③ send_message('测试新闻')；\n\n④ send_message.assert_called_once_with('测试新闻')；\n\n⑤ 模拟超时或错误；\n\n⑥ 另外保留真实集成测试。\n\n**验收标准：** 不发送真实通知也可验证逻辑，同时不把模拟成功冒充线上成功。"
+    },
+    {
+      "_block": "text",
+      "text": "### 56. Fixture（测试夹具）\n\n**大白话：** 像考试前准备试卷、桌椅与数据。\n\n**具体实现步骤：**\n\n① 用 @pytest.fixture 准备固定样本、临时数据库、测试账号；\n\n② 在测试函数参数中注入；\n\n③ 测试结束用 yield 后清理临时资源；\n\n④ 避免各测试相互依赖。\n\n**验收标准：** 各测试可独立运行且不污染环境。"
+    },
+    {
+      "_block": "text",
+      "text": "### 57. 可复现构建（Reproducible Build）\n\n**大白话：** 同样的代码和环境尽量构建出相同结果。\n\n**具体实现步骤：**\n\n① 固定 Python/Node 版本；\n\n② 锁定依赖，如 package-lock.json 与 npm ci；\n\n③ 保存构建配置；\n\n④ 严格场景还应固定工具链、操作系统和时间相关输入；\n\n⑤ 干净环境重建。\n\n**验收标准：** 不同机器不会因依赖漂移突然无法运行。"
+    },
+    {
+      "_block": "text",
+      "text": "### 58. 变更审查（Change Review）\n\n**大白话：** 检查 AI 到底改了哪些文件、为何改变。\n\n**具体实现步骤：**\n\n① git diff main...HEAD；\n\n② git diff --stat main...HEAD；\n\n③ PR 审查删除、新增、依赖及权限；\n\n④ 检查任务范围；\n\n⑤ 记录理由。\n\n**验收标准：** 重要变更有解释，无未经批准的越界改动。"
+    },
+    {
+      "_block": "text",
+      "text": "### 59. SLI、SLO、SLA（服务质量指标）\n\n**大白话：** SLI 是实际表现，SLO 是目标，SLA 是对用户的正式服务协议。\n\n**具体实现步骤：**\n\n① 确定核心指标，如每月 RSS 成功运行率；\n\n② 自动统计真实数据；\n\n③ 例如 SLO 为 99%（示例）；\n\n④ 未达目标告警、暂停风险发布；\n\n⑤ 对正式 SLA 才定义承诺及责任。个人项目先做 SLI 与 SLO。\n\n**验收标准：** 指标可测、目标合理、异常可触发行动。"
+    },
+    {
+      "_block": "text",
+      "text": "### 60. 资源预算（Resource Budget）\n\n**大白话：** 避免 AI 无限消耗额度、时间与费用。\n\n**具体实现步骤：**\n\n① 为模型调用、工具调用、并行专家、重试、执行时间设上限；\n\n② 运行时累计消耗；\n\n③ 达到上限安全停止、保留结果；\n\n④ 简单任务不启动所有专家；\n\n⑤ 超预算先报告。\n\n**验收标准：** 预算由程序限制，不能被无限重试绕过。"
+    },
+    {
+      "_block": "text",
+      "text": "### 61. 并发控制（Concurrency Control）\n\n**大白话：** 两个任务同时操作相同数据，不应该打架。\n\n**具体实现步骤：**\n\n① GitHub Actions 工作流 concurrency: group: rss-production, cancel-in-progress: false；\n\n② 数据库使用事务、唯一约束或锁；\n\n③ 幂等键保护重复操作；\n\n④ 模拟并发与中断；\n\n⑤ 检查调度平台的排队行为。工作流并发组不代替数据库事务，也不保证每个排队任务都会运行。\n\n**验收标准：** 重复或同时运行不会产生数据冲突。"
+    },
+    {
+      "_block": "text",
+      "text": "### 62. 运行手册（Runbook）\n\n**大白话：** 项目的故障处理说明书。\n\n**具体实现步骤：**\n\n① 创建 docs/runbook.md；\n\n② 写明启动、日志、测试、常见故障、回滚和备份恢复步骤；\n\n③ 说明权限和联系人；\n\n④ 定期按手册演练并更新。\n\n**验收标准：** 换一个开发者也能按步骤恢复项目。"
+    },
+    {
+      "_block": "text",
+      "text": "### 63. 证据驱动验证（Evidence-Based Verification）\n\n**大白话：** 不只听 AI 说成功，要有真实证据。\n\n**具体实现步骤：**\n\n① 修改用 Git Diff 和 SHA；\n\n② 测试用报告、退出状态和截图；\n\n③ 部署用部署编号；\n\n④ 数据完整性用前后对比；\n\n⑤ 监控用实际日志；\n\n⑥ 未运行标未执行，不能标通过；\n\n⑦ 门禁读取真实状态。\n\n**验收标准：** 每个交付结论有独立可验证的依据。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十、可以直接参考的自动化测试配置\n\nPython 项目基础 CI 示例（需已有 requirements.txt 与 tests/，并根据项目锁定经审核的依赖和 Action 版本）。创建 .github/workflows/quality-gate.yml：\n\n```yaml\nname: Quality Gate\non:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.11\"\n      - run: |\n          python -m pip install -r requirements.txt\n          python -m pip install pytest pytest-cov ruff\n      - run: python -m ruff check .\n      - run: python -m pytest tests -v --cov=. --junitxml=test-results.xml\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: test-results\n          path: test-results.xml\n```\n\n保存后提交到开发分支并打开 PR，查看 Actions 是否执行；再配置主分支保护与发布门禁。这个示例只实现基础 CI，尚未包含实际项目的浏览器测试、密钥扫描或部署。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十一、完整实战：从 RSS 故障到上线\n\n1. 建立基线：记录当前源数量、最后成功时间、去重状态和 Git 版本。\n2. 调查脱敏日志，判断是抓取、解析、去重还是推送失败。\n3. 在隔离环境用固定样本复现。\n4. 确定根因与影响范围。\n5. 编写能复现错误的失败测试。\n6. 开发分支修复代码，禁止直接影响正式推送。\n7. 第一轮跑单元、集成、异常、幂等、回归测试。\n8. 独立审查遗漏与重复推送风险。\n9. 第二轮重跑修复与旧功能测试。\n10. 干跑生成消息，不污染去重状态，不真实发送。\n11. 必需质量门禁通过后才发布。\n12. 线上检查实际运行、抓取、消息服务响应，不能确认终端收到就明确写出。\n13. 保留回归测试，完善探针、告警、降级和恢复。\n\n博客也一样：登录 → 新建测试文章 → 多图上传 → 删除 → 保存 → 刷新 → 展示端读取 → 检查旧文章 → 清理测试数据。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十二、按风险分级，节省 AI 额度\n\nL1 轻量任务：文案、颜色、小范围样式。基线、Diff 审查、构建、相关功能及冒烟。\n\nL2 普通任务：新功能、RSS 修复。在 L1 基础上增加单元、集成、边界、端到端、回归、预发布。\n\nL3 复杂任务：重构后台、升级 Agent。在 L2 基础上按需增加独立审查、安全、性能、故障注入、Eval 和回滚验证。\n\nL4 高风险：数据库迁移、权限、生产重大改动。在 L3 基础上增加明确授权、数据恢复演练、分阶段发布、持续监控。\n\n落地顺序：第一阶段 Git、测试、Ruff/ESLint、Playwright、GitHub Actions、门禁；第二阶段 Preview、构建、回滚、探针、ntfy、备份、日志；第三阶段 Eval、黄金数据集、AI 回归、护栏、独立审查、优化循环、资源预算；第四阶段按需求增加高级性能、完整可观测性与复杂发布。个人项目不需要一开始就引入 Kubernetes 或多台服务器。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十三、可复制给 Codex 的项目工程保障指令\n\n为当前项目建立可持续、自动化、可追溯、可恢复的工程质量保障体系。先检查实际技术栈、历史故障、部署环境和已有测试，不盲目引入复杂架构。按风险等级确定适用项，简单任务直接处理，复杂任务按需调用调查、开发、测试、审查智能体。未经授权不得改动重要生产数据、扩大权限或产生额外费用。\n\n开发前建立基线、快照、备份、验收标准与影响分析。开发中使用隔离环境、干跑、哈希、断言、最小权限、幂等、超时、有限重试、并发控制。开发后实施适用的冒烟、健全性、单元、集成、端到端、回归、边界、异常、契约、兼容测试，按需增加性能、安全和故障注入；历史故障变为永久回归案例。AI 模块建立黄金数据集、Eval、AI 回归、自我验证、独立审查、评估优化、红队、护栏、人工介入、资源预算与可追溯性。\n\n上线前执行静态分析、依赖与密钥检查、构建、预发布、CI/CD 与真实质量门禁；按实际需求设置灰度、蓝绿、迁移、特性开关与回滚。上线后重新验证核心业务，建立探针、结构化日志、指标、告警、降级、熔断、自愈、备份恢复、根因分析与运行手册。\n\n复杂任务至少两轮有效验证：第一轮发现并修复；第二轮复测修复及旧功能。评估优化默认最多三轮并限制费用、时间和工具调用。仍失败则报告原因及阻塞，不得标记生产可用。测试保存为脚本和工作流；归档实际命令、测试报告、截图或 trace、提交编号、部署状态，以及失败、未执行、不适用原因。验证门禁本身：在隔离环境故意引入可控测试失败，确认确实阻止发布。\n\n交付报告必须逐项说明实际实施机制、文件、测试结果、发布状态、线上验证、回滚方式、剩余问题。不得伪造结果；只有通过验收与质量门禁并获得部署授权才发布。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十四、最终验收清单\n\n开发前：基线、重要备份、验收标准、影响分析。\n\n代码与业务：冒烟、单元、集成、端到端、历史 Bug 回归、边界异常、必要的兼容与契约。\n\nAI 专项（适用时）：黄金数据集、AI 回归、独立审查、权限护栏和预算。\n\n上线准备：静态检查、安全、构建、预发布、必要性能、真实质量门禁、迁移与恢复验证。\n\n上线后：线上冒烟、实际核心业务、探针、告警、回滚恢复、测试证据和剩余风险。\n\n每项状态只能标记为通过、失败、未执行或不适用。不适用必须解释；未执行不等于通过；关键门禁失败不能上线。"
+    },
+    {
+      "_block": "text",
+      "text": "## 十五、官方文档与结语\n\npytest：https://docs.pytest.org/en/stable/getting-started.html\n\nPlaywright：https://playwright.dev/docs/intro\n\nGitHub Actions：https://docs.github.com/en/actions\n\nGitHub Rulesets：https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets\n\nAI 评估：https://developers.openai.com/api/docs/guides/evaluation-best-practices\n\nVercel 环境：https://vercel.com/docs/deployments/environments\n\nVercel 回滚：https://vercel.com/docs/instant-rollback\n\nOpenTelemetry 中文文档：https://opentelemetry.io/zh/docs/\n\nk6：https://grafana.com/docs/k6/latest/\n\nRuff：https://docs.astral.sh/ruff/\n\n核心原则：修改之前有基线，重要数据有备份，执行过程有隔离，操作行为有约束，业务结果有断言，历史故障有回归，AI 能力有评估，交付质量有门禁，正式上线有验证，运行状态有监控，发生故障有回滚，所有结论有证据。\n\n真正应该追求的是把一次性的 AI 检查变成永久存在于项目中的工程系统。换模型、换智能体、换开发者，工程质量标准依然有效。"
+    }
+  ],
+  "published": true,
+  "cover": "",
+  "author": ""
+}
