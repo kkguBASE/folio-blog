@@ -256,6 +256,19 @@ body.dark[data-season="春"]{--accent:#bfcc9c}body.dark[data-season="夏"]{--acc
 #seasonHero.season-art-ready .hero-illustration{display:none}#seasonHero.season-art-ready .hero-copy{position:absolute;inset:auto 10px 10px auto;width:auto;padding:0}#seasonHero.season-art-ready .hero-copy>span,#seasonHero.season-art-ready .hero-copy>h2,#seasonHero.season-art-ready .hero-copy>p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #seasonHero.season-art-ready .hero-read{background:#f2e7cddf;color:#443d30;min-height:34px;border:1px solid #b5a584;border-radius:5px;box-shadow:0 2px 8px #312a2020}body.dark #seasonHero.season-art-ready{background-color:#30362b;background-blend-mode:normal}body.dark #seasonHero.season-art-ready .hero-read{background:#2e392ce8;color:#eee7d5;border-color:#a0a58b}
 @media(max-width:365px){.season-switch-label{font-size:9px;letter-spacing:0}.season-options{gap:0}.season-options button{min-width:30px;font-size:12px;padding:6px 4px}}
+
+/* Article-specific table of contents */
+#agentGuideTocBack[hidden]{display:none!important}
+#agentGuideTocBack{font:600 12px/1 var(--sans);color:var(--accent)}
+.agent-guide-toc{margin:0 0 2em;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:14px/1.65 var(--sans);overflow-wrap:anywhere}
+.agent-guide-toc .agt-title{font:600 20px/1.4 var(--serif);color:var(--ink);margin-bottom:6px}
+.agent-guide-toc .agt-hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+.agent-guide-toc details{border-top:1px solid var(--line)}
+.agent-guide-toc summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--ink)}
+.agent-guide-toc .agt-link{display:block;width:100%;min-height:36px;padding:7px 0;text-align:left;font:inherit;color:var(--accent);white-space:normal;overflow-wrap:anywhere}
+.agent-guide-toc>.agt-link{border-top:1px solid var(--line);font-weight:500}
+.agent-guide-toc .agt-entries{padding:0 0 8px 14px;border-left:1px solid var(--line)}
+.agent-guide-toc summary:focus-visible,.agent-guide-toc .agt-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style><link rel="stylesheet" href="/folio-extra.css?v=seasons3"><script>try{const d=localStorage.getItem('folio-dark')==='1';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch{}</script></head><body><script>document.body.classList.toggle('dark',document.documentElement.classList.contains('dark'));</script><div class="wrap"><header class="masthead"><div class="brand"><button class="icon-button" id="menuToggle" aria-label="打开侧边菜单" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><button id="brandHome" class="brand-home" aria-label="返回首页"><h1>折页 <i>Folio</i><span class="sprig" aria-hidden="true">❧</span></h1><p>— 生活 · 阅读 · 旅行 · 记录 —</p></button><div class="header-actions"><button class="icon-button theme-button" id="theme" aria-label="切换夜读模式"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.3A9 9 0 0 1 8.7 3.8 9 9 0 1 0 20.2 15.3Z"/></svg></button><button class="icon-button" id="searchToggle" aria-label="全站搜索" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div></div></header>
 <main id="mainContent"><section id="searchbox" class="searchbox"><input id="search" type="search" placeholder="搜索标题、正文或分类…" aria-label="搜索文章" autocomplete="off"><button id="clearSearch">取消</button></section>
 <section id="feature"><div class="hero" id="seasonHero"><div class="hero-illustration" id="heroArt"></div><div class="hero-copy"><span id="seasonLabel" class="season-label">WINTER JOURNAL</span><h2 id="heroTitle">冬 · 十二月手记</h2><p id="heroDesc">在缓慢的车轮声里，<br>把日常留在身后，<br>去遇见更广阔的风景。</p></div><div id="seasonMotion" class="season-motion" aria-hidden="true"></div></div><div class="season-switch" role="group" aria-label="四季主题"><div class="season-options"><button type="button" data-choice="春"><span>春</span><small>SPRING</small></button><button type="button" data-choice="夏"><span>夏</span><small>SUMMER</small></button><button type="button" data-choice="秋"><span>秋</span><small>AUTUMN</small></button><button type="button" data-choice="冬"><span>冬</span><small>WINTER</small></button></div></div></section>
@@ -418,7 +431,41 @@ let fontStep=0;try{fontStep=Number(localStorage.getItem('folio-font'))||0}catch{
 const folioRoman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function updateFolioEdition(){const i=view==='category'?categories.findIndex(c=>c[0]===active)+1:({home:0,archive:7,moments:8,radio:9,capsules:10,museum:11,terminal:12,about:13,search:14}[view]??0);$('folioEdition').textContent='VOL. '+(folioRoman[i]||String(i+1))+' · '+String(i+1).padStart(2,'0')}
 function progress(){const d=$('reader');const max=d.scrollHeight-d.clientHeight;$('progressBar').style.width=(max>0?Math.min(100,Math.max(0,d.scrollTop/max*100)):100)+'%'}
-function openArticle(p){lastOpener=document.activeElement;$('articleCategory').textContent=p.cat;$('articleTitle').textContent=p.title;$('articleDate').textContent=p.date+(p.author?' · '+p.author:'')+' · '+p.mins+' 分钟阅读';$('articleArt').innerHTML=cover(p);$('articleBody').replaceChildren(...renderBody(p.body),...renderSections(p.sections));const pidx=posts.indexOf(p)+1;const ci=categories.findIndex(c=>c[0]===p.cat)+1;$('articleFolioPage').textContent='VOL. '+(folioRoman[ci]||'I')+' · P. '+String(Math.max(1,pidx)).padStart(3,'0');applyFont();if(!$('reader').open)$('reader').showModal();$('reader').scrollTop=0;requestAnimationFrame(progress)}
+function installAgentGuideToc(p){
+  const root=$('articleBody'), reader=$('reader');
+  let back=$('agentGuideTocBack');
+  if(back){back.hidden=true;back.onclick=null;}
+  if(p.cat!=='计算机'||p.title!=='从零理解 AI Agent 的 85 个核心概念')return;
+  const groups=[];let group=null,concepts=0;
+  for(const h of root.querySelectorAll('h3,h4')){
+    if(h.tagName==='H3'){group={heading:h,items:[]};groups.push(group);}
+    else if(group&&/^\d+\.\s/.test(h.textContent)){group.items.push(h);concepts++;}
+  }
+  if(!concepts)return;
+  const nav=document.createElement('nav');nav.className='agent-guide-toc';nav.id='agentGuideToc';nav.setAttribute('aria-label','文章目录');nav.tabIndex=-1;
+  const title=document.createElement('div');title.className='agt-title';title.textContent='文章目录 · '+concepts+' 个概念';nav.append(title);
+  const hint=document.createElement('div');hint.className='agt-hint';hint.textContent='展开章节，点击概念直达正文；阅读时可点击顶部「目录」返回。';nav.append(hint);
+  const jump=target=>{
+    target.tabIndex=-1;target.focus({preventScroll:true});
+    const r=reader.getBoundingClientRect(),head=reader.querySelector('.dialog-head'),bar=reader.querySelector('.reading-progress');
+    const offset=Math.max(head?head.getBoundingClientRect().bottom-r.top:0,bar?bar.getBoundingClientRect().bottom-r.top:0,64)+12;
+    reader.scrollTo({top:Math.max(0,reader.scrollTop+target.getBoundingClientRect().top-r.top-offset),behavior:'instant'});
+    requestAnimationFrame(progress);
+  };
+  const button=(label,target)=>{const b=document.createElement('button');b.type='button';b.className='agt-link';b.textContent=label;b.onclick=()=>jump(target);return b;};
+  for(const g of groups){
+    if(!g.items.length){nav.append(button(g.heading.textContent+' ↗',g.heading));continue;}
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    const first=g.items[0].textContent.match(/^\d+/)[0],last=g.items[g.items.length-1].textContent.match(/^\d+/)[0];
+    summary.textContent=g.heading.textContent+' · '+first+'—'+last;details.append(summary);
+    const entries=document.createElement('div');entries.className='agt-entries';entries.append(button('跳转至本章开头 ↗',g.heading));
+    for(const h of g.items)entries.append(button(h.textContent,h));details.append(entries);nav.append(details);
+  }
+  root.prepend(nav);
+  if(!back){back=document.createElement('button');back.id='agentGuideTocBack';back.type='button';back.textContent='目录';back.setAttribute('aria-label','返回文章目录');reader.querySelector('.reader-tools').prepend(back);}
+  back.hidden=false;back.onclick=()=>jump(nav);
+}
+function openArticle(p){lastOpener=document.activeElement;$('articleCategory').textContent=p.cat;$('articleTitle').textContent=p.title;$('articleDate').textContent=p.date+(p.author?' · '+p.author:'')+' · '+p.mins+' 分钟阅读';$('articleArt').innerHTML=cover(p);$('articleBody').replaceChildren(...renderBody(p.body),...renderSections(p.sections));installAgentGuideToc(p);const pidx=posts.indexOf(p)+1;const ci=categories.findIndex(c=>c[0]===p.cat)+1;$('articleFolioPage').textContent='VOL. '+(folioRoman[ci]||'I')+' · P. '+String(Math.max(1,pidx)).padStart(3,'0');applyFont();if(!$('reader').open)$('reader').showModal();$('reader').scrollTop=0;requestAnimationFrame(progress)}
 $('reader').addEventListener('scroll',progress,{passive:true});$('reader').addEventListener('load',progress,true);$('closeReader').onclick=()=>$('reader').close();$('reader').addEventListener('close',()=>{$('reader').querySelectorAll('video').forEach(v=>v.pause());if(lastOpener?.isConnected)lastOpener.focus({preventScroll:true})});
 const state=readHash();navigate(state.view,state.active,{history:false,scroll:false,focus:false});
 const coverProbe=new Image();coverProbe.onload=()=>{coverSheetReady=true;$('drawerArt').innerHTML=art('旅游');render(false)};coverProbe.src=coverSheet;
